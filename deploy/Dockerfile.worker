@@ -1,0 +1,64 @@
+# RAGCORE live-ingestion worker — separate image from the webapp
+# (Dockerfile) per requirements-worker.txt's own rationale: docling's
+# models-local extra pulls in torch + docling-ibm-models (multi-GB), so
+# this runs as its own process/container and never competes with the
+# request-handling webapp for CPU/memory. See ingestion/worker.py's module
+# docstring.
+#
+# Uses the PUBLISHED docling PyPI package (not a sibling git clone) -- the
+# requirements-worker.txt comment's "-e ../docling" instructions were
+# written for one specific dev machine that happened to have a local clone
+# checked out; docling has no project-specific patches here, it's a real
+# published package (confirmed via `pip index versions docling`), so a
+# normal extras install is simpler and equally correct.
+#
+# Build context MUST be the Project_RAG/ directory's parent (same as the
+# main Dockerfile).
+#
+# yukta IS needed here despite adm/__init__.py's and ingestion/*.py's own
+# top-level imports never mentioning it -- confirmed live (ModuleNotFoundError
+# on first real claim): ingestion/worker.py imports ragcore_tools for its
+# MinIO helpers (upload_minio_file/download_minio_file/get_minio_client),
+# and ragcore_tools.py unconditionally imports yukta's Tool/ToolParameter/
+# ToolProcessor/ToolType at module load even though the worker never uses
+# any of that Tool-wrapping machinery -- just the plain functions underneath.
+# The clean fix would be extracting those 3 MinIO helpers into their own
+# yukta-free module both ragcore_tools.py and the worker import from; not done
+# here to avoid touching ragcore_tools.py (actively serving live production
+# queries) for a worker-only concern. Installing yukta is the safe, minimal
+# fix for now.
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# build-essential for any transitive compiled deps (e.g. some docling/
+# onnxruntime wheels' fallback builds); libgl1/libglib2.0-0 for OpenCV,
+# a docling/RapidOCR transitive dependency that needs them at import time.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+# ── yukta (local editable dependency, sibling directory in the build context) ──
+COPY yukta/ /app/yukta/
+RUN pip install --no-cache-dir -e /app/yukta
+
+COPY Project_RAG/deploy/requirements-worker.txt /app/Project_RAG/deploy/requirements-worker.txt
+RUN pip install --no-cache-dir -r /app/Project_RAG/deploy/requirements-worker.txt
+
+# docling + its heavy local-model extras, installed from PyPI directly
+# (see module docstring above) -- same extras requirements-worker.txt's
+# own comment specifies. onnxruntime installed explicitly alongside it:
+# RapidOCR needs it but the feat-ocr-rapidocr extra alone doesn't pull it
+# in (confirmed live gap).
+RUN pip install --no-cache-dir \
+      "docling[format-pdf,convert-core,models-local,feat-ocr-rapidocr,feat-chunking,format-office]" \
+      onnxruntime
+
+COPY Project_RAG/backend/ /app/Project_RAG/backend/
+
+WORKDIR /app/Project_RAG/backend
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app/Project_RAG/backend
+
+CMD ["python", "-m", "ingestion.worker"]

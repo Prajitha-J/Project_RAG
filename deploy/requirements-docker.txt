@@ -1,0 +1,51 @@
+# requirements-docker.txt — what the containerized webapp actually needs
+# at runtime. Slimmer than requirements.txt on purpose:
+#   - yukta is installed separately in the Dockerfile (COPY + pip install -e),
+#     not via the "-e ../../yukta" line in requirements.txt, whose relative
+#     path doesn't resolve the same way inside a Docker build context.
+#   - FlagEmbedding is dropped: confirmed unused by any imported module
+#     (only referenced by evidence_reranker.py, which requirements.txt
+#     itself notes is "not wired into the pipeline yet") -- it pulls in
+#     torch/transformers, multi-GB and pointless to build for an unused path.
+#   - fuzzywuzzy / python-Levenshtein dropped: confirmed unused (only a
+#     stale comment referencing them remains in ragcore_agents.py -- the
+#     actual fuzzy-matching code was fully removed earlier this project in
+#     favor of LLM-based filter matching).
+
+openai>=1.0.0
+requests>=2.31.0
+python-dotenv>=1.0.0
+psycopg2-binary>=2.9.9
+minio>=7.2.0
+numpy>=1.24.0
+tqdm>=4.65.0
+aiohttp>=3.8.0
+
+# ADM export (adm/export_xlsx.py, adm/export_docx.py) -- confirmed missing
+# from this file entirely (not in requirements.txt/requirements-worker.txt
+# either), a real gap: /api/live/{doc_id}/adm.xlsx and adm.docx both threw
+# ModuleNotFoundError in the actual running container, 500ing every
+# "Download Excel"/"Download Word" click. Evidently only ever tested
+# against a bare-metal venv that had these installed ad hoc, never
+# containerized correctly.
+openpyxl>=3.1.0
+python-docx>=1.1.0
+
+# Web chat UI
+starlette>=0.37.0
+uvicorn[standard]>=0.29.0
+
+# Yukta's own runtime dependencies
+httpx>=0.27.0
+PyYAML>=6.0
+anthropic>=0.30.0
+mcp>=0.9.1
+pandas>=2.2.0
+sqlalchemy>=2.0.27
+opentelemetry-api>=1.20.0
+opentelemetry-sdk>=1.20.0
+openinference-semantic-conventions>=0.1.9
+openinference-instrumentation>=0.1.44
+arize-phoenix-otel
+
+pypdf>=4.0.0,<6

@@ -1,0 +1,38 @@
+# requirements-worker.txt — the ingestion/ worker process's OWN dependency
+# list, separate from requirements.txt (the webapp's).
+#
+# Why separate: docling's models-local extra pulls in torch +
+# docling-ibm-models (multi-GB) -- per the live-ingestion plan's decision,
+# this runs in its own process/container so the webapp image stays slim
+# and a request-handling process never competes with a CPU/GPU-bound
+# ingestion job. See ingestion/worker.py's module docstring.
+#
+# Install with (from Project_RAG/, alongside the sibling docling clone):
+#   pip install -r requirements-worker.txt
+#   pip install -e ../docling[format-pdf,convert-core,models-local,feat-ocr-rapidocr,feat-chunking,format-office]
+#
+# The docling install line isn't a plain requirements.txt entry because the
+# clone lives at a relative sibling path (../docling), same convention this
+# project already uses for `-e ../yukta` in requirements.txt.
+
+# ── Shared with the webapp (same DB/MinIO/LLM clients) ────────────────────
+psycopg2-binary>=2.9.9
+minio>=7.2.0
+openai>=1.0.0
+requests>=2.31.0
+python-dotenv>=1.0.0
+numpy>=1.24.0
+
+# ── PDF rendering & image processing (also pulled in by docling's
+#    format-pdf/convert-core extras, listed explicitly here too so this
+#    file alone is enough to run precheck/preprocess/render in isolation,
+#    e.g. for the per-stage tests described in the plan's verification
+#    section, without needing the full docling[models-local] install) ────
+pypdfium2>=4.30.0,!=4.30.1,<6.0.0
+pillow>=10.0.0,<13.0.0
+scipy>=1.6.0,<2.0.0
+
+# docling + its heavy extras are installed separately (see the -e line
+# above) -- not listed here as a plain PyPI requirement, since it's an
+# editable install of the sibling clone, not a published release this
+# project depends on by version pin.

@@ -1,0 +1,20 @@
+venv/
+ragcore_venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+_deleted_cag_backup/
+yukta_data/
+logs/
+qa_packets/
+.git/
+# .env was NOT excluded here despite the Dockerfile's own comment claiming
+# it's "intentionally NOT baked into the image" -- confirmed live 2026-08-26:
+# the running project-rag image had a stale, pre-repo-reorg .env baked in at
+# /app/Project_RAG/.env (real DB/LLM credentials included), and config.py's
+# load_dotenv(..., override=True) read THAT file and silently stomped every
+# correct value docker-compose's env_file: injected -- editing the real .env
+# and even recreating the container did nothing until the image was rebuilt.
+.env
+.env.local
+*.log
