@@ -24,9 +24,9 @@
   --seal-fg: #ffffff;
   --selection: rgba(143, 179, 230, 0.3);
   /* Corpus colours stay muted: they only ever appear as small dots. */
-  --c-wgita: #7f9cc4;
-  --c-intosai: #b5a274;
-  --c-wgea: #82a593;
+  --c-ragcore: #7f9cc4;
+  --c-standards: #b5a274;
+  --c-envaudit: #82a593;
   --c-manuals: #a48e9f;
   --c-group: #8592a3;
   --c-neutral: #5f6d80;
@@ -63,9 +63,9 @@
   --btn-bg-hover: #163a63;
   --topbar-bg: #0b2a4a;
   --selection: rgba(47, 93, 158, 0.2);
-  --c-wgita: #4a6a94;
-  --c-intosai: #9a8452;
-  --c-wgea: #5e8270;
+  --c-ragcore: #4a6a94;
+  --c-standards: #9a8452;
+  --c-envaudit: #5e8270;
   --c-manuals: #7d6577;
   --c-group: #7a8594;
   --c-neutral: #a3adba;

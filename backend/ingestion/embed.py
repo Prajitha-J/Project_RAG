@@ -32,7 +32,7 @@ def embed_chunks(chunks: list[dict], deadline=None) -> list[dict]:
     with a NULL embedding (see live_db.search_live_chunks), so a partial
     embedding failure degrades retrieval quality for those specific chunks
     rather than failing ingestion outright."""
-    from wgita.core import llm_client
+    from ragcore.core import llm_client
 
     for batch in _batched(chunks, EMBED_BATCH_SIZE):
         if deadline is not None:
@@ -56,7 +56,7 @@ def embed_narrations(narrations: dict[int, dict]) -> dict[int, dict]:
     ingestion.describe.describe_assets. Adds "narration_embedding" to each
     'ok' entry in place; 'failed' entries are left alone (nothing to
     embed)."""
-    from wgita.core import llm_client
+    from ragcore.core import llm_client
 
     ok_items = [(aid, r) for aid, r in narrations.items() if r.get("status") == "ok" and r.get("narration")]
     for batch in _batched(ok_items, EMBED_BATCH_SIZE):

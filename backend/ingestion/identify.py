@@ -47,7 +47,7 @@ def _default_identification(filename: str) -> dict:
     """Fallback used when the LLM call fails outright -- ingestion must
     still reach 'ready' with a best-effort identification rather than
     failing the whole document over one metadata call, per this project's
-    general posture (see wgita_agents.py's retry/fallback handling for the
+    general posture (see ragcore_agents.py's retry/fallback handling for the
     main pipeline's own agents).
 
     document_type="other" (not "FRS") -- this fallback fires for ANY
@@ -56,7 +56,7 @@ def _default_identification(filename: str) -> dict:
     to "FRS" here previously meant every failed identification silently
     mislabeled the document, and that label then reached the synthesizer's
     own context -- confirmed live as a real bug: a non-FRS live document
-    (e.g. an uploaded WGITA handbook) got described as "the above FRS/SRS
+    (e.g. an uploaded RAGCORE handbook) got described as "the above FRS/SRS
     document" in chat answers regardless of what was actually uploaded,
     traced back to this exact hardcoded fallback (and the prompt above's
     own FRS-first framing, also fixed here) stamping a wrong document_type
@@ -72,7 +72,7 @@ def _default_identification(filename: str) -> dict:
 
 
 def identify_document(filename: str, chunks: list[dict], requirement_ids: list[str]) -> dict:
-    from wgita.core import llm_client
+    from ragcore.core import llm_client
 
     headings = sorted({
         " > ".join(c["heading_path"]) for c in chunks if c.get("heading_path")

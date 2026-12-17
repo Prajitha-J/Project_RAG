@@ -79,7 +79,7 @@ export const ArrowUpRightIcon = ({ className }: P) => (
 )
 /**
  * Brand mark: an original seal -- navy disc, gold double ring, globe meridians.
- * Deliberately not INTOSAI's own logo; colours come from --seal-* tokens.
+ * Deliberately not STANDARDS's own logo; colours come from --seal-* tokens.
  */
 export const BrandMark = ({ className }: P) => (
   <span className={`brand-mark ${className ?? ''}`} aria-hidden="true">

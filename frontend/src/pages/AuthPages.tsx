@@ -4,7 +4,7 @@ import { api } from '../api'
 import { BrandMark } from '../components/Icons'
 
 // Names only: the live counts endpoint needs a session, and hard-coded numbers would go stale.
-const COLLECTIONS = ['SAI audit reports', 'INTOSAI standards', 'WGEA environmental audits', 'CAG audit manuals']
+const COLLECTIONS = ['SAI audit reports', 'STANDARDS standards', 'ENVAUDIT environmental audits', 'CAG audit manuals']
 
 function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const [username, setUsername] = useState('')
@@ -39,7 +39,7 @@ function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         </svg>
         <div className="auth-panel-top">
           <BrandMark className="brand-mark-auth" />
-          <span className="auth-panel-name">INTOSAI Audit Intelligence</span>
+          <span className="auth-panel-name">STANDARDS Audit Intelligence</span>
         </div>
         <div className="auth-panel-body">
           <p className="eyebrow">Audit knowledge base</p>
@@ -54,7 +54,7 @@ function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
       <form className="auth-card" onSubmit={submit}>
         <div className="auth-brand">
           <BrandMark className="brand-mark-auth" />
-          <span>INTOSAI Audit Intelligence</span>
+          <span>STANDARDS Audit Intelligence</span>
         </div>
         <div className="auth-heading">
           <h1>{isLogin ? 'Sign in' : 'Create an account'}</h1>

@@ -1,6 +1,6 @@
 """
 ingestion/label_review.py — pre-chunking correction pass for Docling's own
-heading classification, using Gemma (wgita_llm_client's already-
+heading classification, using Gemma (ragcore_llm_client's already-
 authenticated endpoint, no separate client needed) as a second opinion on
 genuinely ambiguous cases.
 
@@ -61,7 +61,7 @@ document: hundreds of single-character/punctuation fragments ("'", "-",
 ambiguous about anything.
 
 Surviving candidates' Gemma calls run CONCURRENTLY (ThreadPoolExecutor,
-capped at _MAX_CONCURRENT_VERDICTS, same fan-out pattern wgita_tools.
+capped at _MAX_CONCURRENT_VERDICTS, same fan-out pattern ragcore_tools.
 search_all_corpora_chunks already uses), not sequentially one-at-a-time
 -- confirmed live as the other major cost: even after junk-filtering,
 591 sequential calls at ~1s each would still take ~10 minutes. This
@@ -207,8 +207,8 @@ def _parse_verdict(raw: str) -> dict | None:
 
 
 def _call_gemma(prompt: str, candidate_desc: str) -> dict | None:
-    from wgita.core.wgita_llm_client import get_wgita_llm_client
-    client = get_wgita_llm_client(temperature=0.0)
+    from ragcore.core.ragcore_llm_client import get_ragcore_llm_client
+    client = get_ragcore_llm_client(temperature=0.0)
     try:
         response = client.generate(messages=[{"role": "user", "content": prompt}], max_tokens=60)
     except Exception:

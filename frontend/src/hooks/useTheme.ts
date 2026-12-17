@@ -8,7 +8,7 @@ export function useTheme() {
     setTheme(next)
     if (next === 'light') document.documentElement.dataset.theme = 'light'
     else delete document.documentElement.dataset.theme
-    try { localStorage.setItem('wgita-theme', next) } catch { /* storage unavailable */ }
+    try { localStorage.setItem('ragcore-theme', next) } catch { /* storage unavailable */ }
   }
   return { theme, toggleTheme }
 }

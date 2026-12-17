@@ -1,4 +1,4 @@
-// Typed client for the WGITA webapp backend (webapp/server.py). Auth is an
+// Typed client for the RAGCORE webapp backend (webapp/server.py). Auth is an
 // httponly session cookie, so every request just sends credentials.
 
 export type Role = 'admin' | 'user'
@@ -17,7 +17,7 @@ export interface Source {
   content?: string
   page?: number | null
   has_source_pdf?: boolean
-  /** Corpus the hit came from (wgita / intosai / wgea / wgita_manuals / a working-group key); absent on older saved chats. */
+  /** Corpus the hit came from (ragcore / standards / envaudit / ragcore_manuals / a working-group key); absent on older saved chats. */
   corpus?: string | null
   /** Printed citation built server-side ("Title (Country, Year), p.N"); absent on older tables. */
   citation?: string | null
@@ -55,7 +55,7 @@ export interface ChatPayload {
   completeness_revised?: boolean
   output_leak_revised?: boolean
   voice_revised?: boolean
-  /** Figures the sources didn't state were corrected by the numbers check (wgita_pipeline numbers gate). */
+  /** Figures the sources didn't state were corrected by the numbers check (ragcore_pipeline numbers gate). */
   numbers_revised?: boolean
   /** Figures still not stated by their sources after that check: shown in the admin decision log. */
   numbers_unsupported?: { number: string; sentence: string; cited: number[] }[]

@@ -27,7 +27,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-from wgita.core import config
+from ragcore.core import config
 from ingestion.chunker import Element
 
 logger = logging.getLogger(__name__)

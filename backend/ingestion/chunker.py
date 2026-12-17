@@ -14,7 +14,7 @@ by Docling's layout model), so this module's job is strictly the
 FRS-specific layer: numbered-section normalization, requirement-ID
 tagging, oversized-table row-grouping, and building the heading_path
 breadcrumb + section_id/section_level/chunk_id contract live_chunks
-expects (mirroring audit_chunks — see wgita_db_client.py's docstring).
+expects (mirroring audit_chunks — see ragcore_db_client.py's docstring).
 
 Input contract (`Element`): what convert.py must produce per page, in
 reading order. This boundary is what makes this module independently
@@ -53,7 +53,7 @@ _NUMBERED_SECTION_RE = re.compile(r"^\s*(\d+(?:\.\d+){0,5})\.?\s+(.+)$")
 # finance-LLM design because that heading was often plain text, not a real
 # heading, in that corpus. The FRS analogue: a document's own repeating
 # title/header line printed on every page (same reasoning as
-# wgita_db_client's page-header exclusion) — detected structurally below
+# ragcore_db_client's page-header exclusion) — detected structurally below
 # (same text appearing as a heading-kind element on >= 3 different pages),
 # not via a hardcoded string, since an FRS's title varies per document.
 _REPEATED_HEADER_MIN_PAGES = 3
@@ -72,7 +72,7 @@ MAX_TABLE_ROWS_PER_CHUNK = 25
 # real numbers this was measured against). Token count is a cheap
 # char-count estimate (len // 4), not a real tokenizer -- consistent with
 # how the rest of this codebase already estimates tokens for budget/cap
-# purposes (see wgita_agents.py's own dynamic-budget code), and precise
+# purposes (see ragcore_agents.py's own dynamic-budget code), and precise
 # enough for a size cap that only needs to be "roughly right," not exact.
 _CHUNK_TOKEN_CAP = 1500
 
@@ -139,7 +139,7 @@ def _find_repeated_headers(elements: list[Element]) -> set[str]:
     running page header (document title, footer-as-header artifact from
     OCR/layout), not a real section boundary — excluding it from becoming
     a breadcrumb entry is what stops it from wiping out the real heading
-    stack every single page, mirroring wgita's own documented reason for
+    stack every single page, mirroring ragcore's own documented reason for
     excluding the repeating company-name header in the finance-LLM design."""
     pages_by_text: dict[str, set[int]] = {}
     for el in elements:

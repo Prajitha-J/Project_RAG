@@ -23,7 +23,7 @@ export function LiveTrace({ events }: { events: ProgressEvent[] }) {
   const failed = errors.length > 0
 
   // Real tool calls, grouped by the pipeline stage they ran in (each event
-  // already carries its own stage -- see wgita_callbacks.py's _emit).
+  // already carries its own stage -- see ragcore_callbacks.py's _emit).
   const toolsByStage = new Map<string, ToolCall[]>()
   for (const e of events) {
     if (e.type === 'tool_start') {

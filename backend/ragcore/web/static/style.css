@@ -1,0 +1,2763 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Palette v2 -- Claude.ai-inspired: warm cream/charcoal neutrals instead
+   of the old indigo/cyan tech palette, terracotta accent instead of
+   electric blue-violet. --accent-2nd/--accent-glow/--accent-2-glow kept as
+   real tokens (not deleted) since gradients/hover-glows built on them still
+   exist elsewhere in this file (ADM risk badges, focus rings) -- they just
+   resolve to muted/flat values now instead of neon ones.
+   ───────────────────────────────────────────────────────────────────── */
+
+/* Dark is the default/base palette. Light is a second, explicit token set
+   applied via [data-theme="light"] on <html> -- toggled by the button in
+   app.js, persisted to localStorage. Every color used anywhere below reads
+   one of these variables; nothing is hardcoded inline, so the toggle
+   covers the whole page in one attribute flip. */
+:root {
+  color-scheme: dark;
+  --bg:            #26241f;
+  --bg-panel:      #2d2b25;
+  --bg-card:       #34322b;
+  --bg-card-hover: #3c392f;
+  --border:        #46433a;
+  --text:          rgba(245, 242, 234, 0.92);
+  --text-muted:    #a19c8e;
+  --accent:        #d97757;
+  --accent-glow:   #d9775766;
+  --accent-2:      #c2a578;
+  --accent-2-glow: #c2a57855;
+  --ok:            #6fa96f;
+  --err:           #e0685a;
+  --radius:        16px;
+  --user-bubble-text: var(--text);
+  --accent-2nd:    #b85c3e;
+  --err-text:      #f3b4ac;
+  --disabled-bg:   #3c392f;
+  --topbar-grad-start: #2d2b25;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.18);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.22);
+  /* Close to --bg-panel at rest -- nearly invisible until you actually
+     need it, rather than a flat grey bar that reads as a leftover
+     default-browser element sitting on top of a deliberately styled page. */
+  --scrollbar-thumb: #46433a;
+  --scrollbar-thumb-hover: #565245;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg:            #f7f5ef;
+  --bg-panel:      #f0ede2;
+  --bg-card:       #ffffff;
+  --bg-card-hover: #ece8db;
+  --border:        #e2ddcd;
+  --text:          #2c2a25;
+  --text-muted:    #85806f;
+  --accent:        #c15f3c;
+  --accent-glow:   #c15f3c4d;
+  --accent-2:      #97764f;
+  --accent-2-glow: #97764f40;
+  --ok:            #4c7a4c;
+  --err:           #b23b3b;
+  --user-bubble-text: var(--text);
+  --accent-2nd:    #a84a2e;
+  --err-text:      #8c2f2f;
+  --disabled-bg:   #e2ddcd;
+  --topbar-grad-start: #f0ede2;
+  --shadow-sm: 0 1px 2px rgba(40, 30, 10, 0.05);
+  --shadow-md: 0 6px 18px rgba(40, 30, 10, 0.08);
+  --scrollbar-thumb: #e2ddcd;
+  --scrollbar-thumb-hover: #cfc8b2;
+}
+
+* { box-sizing: border-box; }
+
+/* Consistent keyboard-focus ring across every interactive element -- most
+   controls below only had a hover state, so tabbing through the page fell
+   back to each browser's own default outline (a thick blue rectangle that
+   clashes with the dark theme and the app's own accent color). One rule,
+   mouse/touch clicks unaffected since :focus-visible skips those. */
+:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden; /* the page itself never scrolls -- only .chat-log and
+                        .session-list do. Without this, body had no vertical
+                        overflow constraint at all, so once content grew
+                        past the viewport the WHOLE PAGE scrolled using the
+                        browser's native unstyled scrollbar (visible at the
+                        far edge of the window, unrelated to .chat-log's
+                        own styled one) instead of just the chat area. */
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: "DM Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+/* Same slow-drifting warm blob treatment as the login/signup pages (see
+   their own <style> blocks), scaled down for a working UI rather than an
+   empty marketing-style page: fewer blobs, much lower opacity, so it reads
+   as ambient warmth in the corners rather than competing with message
+   text. #app-bg is a sibling of #root, not a descendant (see index.html) --
+   it's NOT swept up by "#root > *"'s z-index:1 rule below, and simply
+   painting before #root in DOM order (both position:relative/fixed with
+   z-index:auto otherwise) is enough to keep it behind every real panel.
+   Only actually visible through #root's own transparent gaps -- mainly
+   .chat-log/.chat-shell, since .topbar/.sidebar/.composer all paint their
+   own opaque backgrounds over it. */
+#app-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#app-bg span {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.09;
+  will-change: transform;
+}
+
+:root[data-theme="light"] #app-bg span { opacity: 0.14; }
+
+#app-bg span:nth-child(1) {
+  width: 38vw; height: 38vw;
+  top: -14%; left: -6%;
+  background: var(--accent);
+  animation: app-blob-a 34s ease-in-out infinite alternate;
+}
+
+#app-bg span:nth-child(2) {
+  width: 32vw; height: 32vw;
+  bottom: -16%; right: -8%;
+  background: var(--accent-2);
+  animation: app-blob-b 40s ease-in-out infinite alternate;
+}
+
+@keyframes app-blob-a {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(6vw, 7vh) scale(1.15); }
+}
+
+@keyframes app-blob-b {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(-6vw, -6vh) scale(1.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app-bg span { animation: none; }
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+#root > * {
+  position: relative;
+  z-index: 1;
+}
+
+.app-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* .main-view replaces .chat-shell as .app-body's direct flex:1 child --
+   .chat-shell and .upload-shell are now both children of THIS, toggled via
+   their `hidden` attribute (see app.js setActiveView), so only one is ever
+   in the layout at a time while sharing the same currentSessionId. */
+.main-view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* ── Query/Upload switcher -- sidebar nav rows, not a top tab bar ────────
+   Same visual family as Claude's own sidebar nav list (icon + label,
+   flat, no border, a filled rounded row on hover/active) -- sits in
+   #sidebar, above "Recent chats", right below "+ New chat". See
+   app.js setActiveView. */
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1em;
+}
+
+.sidebar-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0.55em 0.7em;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.88em;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.sidebar-nav-item:hover {
+  background: var(--bg-card-hover);
+  color: var(--text);
+}
+
+.sidebar-nav-item.active {
+  background: var(--bg-card-hover);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.sidebar-nav-icon {
+  flex-shrink: 0;
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.read-the-docs {
+  color: var(--text-muted);
+}
+
+/* ── Top bar ─────────────────────────────────────────────────────────── */
+
+/* Selector is "#root > .topbar", not just ".topbar" -- #root > * (above)
+   is an ID selector, specificity (1,0,0), which SILENTLY OVERRODE a plain
+   ".topbar { z-index: 5 }" (0,1,0) regardless of source order: the topbar
+   was actually sitting at the same z-index:1 as .app-body this whole
+   time, and since .app-body comes later in the DOM, ties go to it --
+   meaning anything in .app-body (even a plain transparent element, no
+   explicit z-index needed) painted ABOVE whatever in the topbar visually
+   extended down into that space, and silently ate its clicks too, exactly
+   the elementFromPoint class of bug #docViewerScrim's own comment
+   describes elsewhere in this file. Confirmed live: the new account-menu
+   dropdown (a topbar descendant, positioned to extend below the topbar
+   into the chat area) was visible but completely unclickable -- clicks
+   landed on .chat-shell/.app-body content underneath it instead. "#root >
+   .topbar" has specificity (1,1,0), which finally beats "#root > *"'s
+   (1,0,0) the way this rule's own z-index:5 always should have. */
+#root > .topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65em 1.4em;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel); /* flat -- the earlier 2-stop gradient read
+                                   as a visible seam/band rather than a
+                                   clean bar, and the bar itself was too
+                                   tall (1.1em vertical padding + a 2.4em
+                                   logo + 2-line text stack) -- slimmed
+                                   down and flattened for a cleaner header. */
+  position: relative;
+  z-index: 5;
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+}
+
+/* Previously a spinning gradient dot, then a circular seal with a
+   checkmark, then a bare tick -- now a globe (circle + equator + one
+   meridian outline), fitting STANDARDS's own international/global scope
+   better than an audit-specific tick did. Line-art/outline style, no
+   fill, consistent with the tick it replaces. An inline SVG (not a
+   background-image or data-URI) so it can be styled with a real CSS
+   variable and re-tint with the light/dark toggle, the same way every
+   other themed element on the page does. Used in the topbar (index.html)
+   and the login/signup cards. */
+.logo-mark {
+  width: 1.7em;
+  height: 1.7em;
+  flex-shrink: 0;
+}
+
+.logo-mark .logo-mark-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes logo-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.sidebar-toggle {
+  width: 1.8em;
+  height: 1.8em;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.sidebar-toggle span {
+  display: block;
+  width: 1em;
+  height: 2px;
+  background: var(--text-muted);
+  border-radius: 2px;
+  transition: background 0.2s;
+}
+
+.sidebar-toggle:hover span { background: var(--accent-2); }
+.sidebar-toggle:hover { border-color: var(--border); }
+
+.topbar h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  /* Previously a gradient-clipped wordmark (accent -> accent-2 text fill).
+     Plain solid color now -- calmer, and reads better against the warm
+     neutral palette than a colorful gradient would. */
+  color: var(--text);
+}
+
+.subtitle {
+  margin: 0.1em 0 0;
+  font-size: 0.76em;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+
+.topbar-meta {
+  display: flex;
+  gap: 0.6em;
+}
+
+.badge {
+  font-size: 0.78em;
+  padding: 0.35em 0.8em;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  background: var(--bg-card);
+  white-space: nowrap;
+}
+
+.badge-muted {
+  border-color: var(--border);
+  color: var(--text-muted);
+  background: transparent;
+}
+
+.badge-clickable {
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.badge-clickable:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--accent-glow);
+  color: var(--accent);
+}
+
+.badge-clickable:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+/* ── Account menu (mode/admin/logout consolidated into one dropdown) ────
+   Previously 3-4 separate pill badges sitting side by side in the topbar
+   (mode, admin link, username, logout icon) -- consolidated into a single
+   clickable account chip that reveals the rest as a dropdown, same
+   pattern as any app's own top-right account menu. See index.html's own
+   comment for why the inner elements (modeBadge/adminLink/logoutBtn) kept
+   their exact ids -- app.js's existing bindings needed zero changes. */
+.user-menu {
+  position: relative;
+}
+
+.user-menu-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.3em 0.7em 0.3em 0.3em;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.85em;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.user-menu-toggle:hover,
+.user-menu-toggle[aria-expanded="true"] {
+  background: var(--bg-card-hover);
+  border-color: var(--accent-glow);
+}
+
+.user-avatar {
+  flex-shrink: 0;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.78em;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-transform: uppercase;
+}
+
+.user-menu-name {
+  max-width: 10em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-menu-chevron {
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+  color: var(--text-muted);
+  transition: transform 0.18s ease;
+}
+
+.user-menu-toggle[aria-expanded="true"] .user-menu-chevron {
+  transform: rotate(180deg);
+}
+
+.user-menu-panel {
+  position: absolute;
+  top: calc(100% + 0.5em);
+  right: 0;
+  min-width: 13em;
+  padding: 0.4em;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+  animation: msg-in 0.15s ease-out;
+}
+
+/* Same `[hidden]` override pattern used elsewhere in this file (see
+   .chat-shell's own comment) -- `display: flex` above otherwise silently
+   defeats the `hidden` attribute app.js toggles on this panel. */
+.user-menu-panel[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .user-menu-panel { animation: none; }
+}
+
+.user-menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.55em 0.7em;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.88em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.user-menu-item:hover {
+  background: var(--bg-card-hover);
+}
+
+.user-menu-item:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.user-menu-item-danger:hover {
+  background: color-mix(in srgb, var(--err) 14%, var(--bg-card));
+  color: var(--err-text);
+}
+
+.theme-toggle {
+  width: 1.8em;
+  height: 1.8em;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  font-size: 0.95em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.2s;
+}
+
+.theme-toggle:hover {
+  border-color: var(--accent);
+  background: var(--bg-card-hover);
+}
+
+/* ── Sidebar (chat history) ─────────────────────────────────────────── */
+
+.sidebar {
+  width: var(--sidebar-w, 260px);
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  background: var(--bg-panel);
+  display: flex;
+  flex-direction: column;
+  padding: 1em;
+  gap: 0.8em;
+  overflow: hidden;
+  /* A slower, eased-out curve (vs. the old flat 0.2s ease) is what actually
+     reads as a "slide" rather than a snap -- ease-out decelerates into the
+     rest position instead of moving at a constant rate the whole way. */
+  transition: width 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+              padding 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 0.22s ease-out;
+}
+
+/* Dragging (see .sidebar-resizing below) turns the width transition off --
+   otherwise every mousemove-driven width change fights a 0.2s easing and
+   the panel visibly lags behind the cursor. */
+body.sidebar-resizing { cursor: col-resize; user-select: none; }
+body.sidebar-resizing .sidebar { transition: none; }
+
+.sidebar.collapsed {
+  /* !important: a resized width lives on the SAME property via the
+     --sidebar-w custom property read above -- collapsing has to win over
+     whatever width the user last dragged it to, not just the 260px default. */
+  width: 0 !important;
+  padding-left: 0;
+  padding-right: 0;
+  opacity: 0;
+  border-right: none;
+}
+
+/* ── Sidebar resize handle -- drag to adjust width, see app.js ────────── */
+
+.sidebar-resize-handle {
+  flex: 0 0 6px;
+  width: 6px;
+  cursor: col-resize;
+  position: relative;
+  transition: opacity 0.15s ease;
+}
+
+/* Invisible at rest -- was showing var(--border) permanently as a thin
+   vertical line running the full sidebar height, which read as a stray
+   layout artifact rather than a deliberate resize affordance. Only
+   appears now on the handle's own hover, or while actually dragging --
+   not on focus-visible, which could linger highlighted (in var(--accent))
+   long after the handle was last interacted with, e.g. after a tab-key
+   pass, making the "stuck bright line" this replaces. */
+.sidebar-resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 2.5px;
+  width: 1px;
+  background: var(--border);
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.sidebar-resize-handle:hover::after,
+body.sidebar-resizing .sidebar-resize-handle::after {
+  opacity: 1;
+  background: var(--accent);
+}
+
+.sidebar-resize-handle:focus-visible {
+  outline: none;
+}
+
+/* No panel to resize once it's collapsed, or on the mobile overlay layout
+   (see the 760px sidebar media query below) -- hide the handle rather than
+   leave a draggable sliver that does nothing (or fights the overlay).
+   sidebarSlideToggle now sits between .sidebar and the resize handle in
+   the DOM (see index.html), so the handle is no longer .sidebar's direct
+   next sibling -- selector updated to match through it. */
+.sidebar.collapsed + .sidebar-slide-toggle + .sidebar-resize-handle {
+  opacity: 0;
+  pointer-events: none;
+  width: 0;
+  flex-basis: 0;
+}
+
+/* ── Sidebar slide toggle -- a small tab docked to the panel's edge,
+   visible in both states, that rides along with the width transition
+   (see setSidebarCollapsed in app.js). This replaces a separate close
+   button that vanished with the panel and left no obvious way back in. */
+.sidebar-slide-toggle {
+  flex-shrink: 0;
+  align-self: center;
+  width: 20px;
+  height: 48px;
+  margin-left: -1px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-left: none;
+  border-radius: 0 10px 10px 0;
+  background: var(--bg-card);
+  color: var(--text-muted);
+  font-size: 0.95em;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+  transition: background 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+              color 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+              margin-left 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sidebar-slide-toggle:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--accent-glow);
+  color: var(--accent-2);
+}
+
+/* Collapsed: the tab has nothing to its left anymore, so pull its own
+   left margin back to flush against the chat pane instead of floating a
+   gap where the panel used to be. */
+.sidebar-slide-toggle.collapsed {
+  margin-left: 0;
+  border-radius: 0 10px 10px 0;
+}
+
+/* Previously a dashed-outline pill -- the dashed border read as a
+   placeholder/tool-panel affordance rather than a normal button. Flat
+   solid card now, same family as every other button on the page. */
+.new-chat-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  padding: 0.7em 1em;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.88em;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.new-chat-btn span {
+  color: var(--accent);
+  font-size: 1.1em;
+  line-height: 1;
+}
+
+.new-chat-btn:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--accent-glow);
+}
+
+.sidebar-label {
+  font-size: 0.72em;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  padding: 0 0.2em;
+}
+
+.session-list {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+  min-width: 0;
+}
+
+.session-list-empty {
+  font-size: 0.82em;
+  padding: 0.5em 0.2em;
+}
+
+/* Minimal by default -- plain text rows, no permanent card box. A left
+   accent bar (not a full border) is the only always-visible marker, and
+   only for the active session; everything else is hover-only feedback. */
+.session-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  padding: 0.6em 0.7em;
+  border-radius: 8px;
+  cursor: pointer;
+  min-width: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-left: 2px solid transparent;
+  transition: background 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+              border-left-color 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.session-item:hover {
+  background: var(--bg-card-hover);
+}
+
+.session-item.active {
+  background: var(--bg-card-hover);
+  border-left-color: var(--accent);
+}
+
+.session-item-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.session-item-title {
+  font-size: 0.85em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.session-item-meta {
+  font-family: "IBM Plex Mono", "Cascadia Code", "Consolas", monospace;
+  font-size: 0.68em;
+  color: var(--text-muted);
+  margin-top: 0.15em;
+}
+
+.session-item-delete {
+  flex-shrink: 0;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s, color 0.15s;
+}
+
+.session-item:hover .session-item-delete { opacity: 1; }
+
+.session-item-delete:hover {
+  background: var(--err);
+  color: #fff;
+}
+
+@media (max-width: 760px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100%;
+    z-index: 20;
+    box-shadow: 0 0 2em rgba(0, 0, 0, 0.4);
+  }
+  .sidebar.collapsed {
+    display: none;
+  }
+  .sidebar-resize-handle {
+    display: none;
+  }
+}
+
+/* Phone-width tightening -- the 760px breakpoint above only handles the
+   sidebar becoming an overlay; below it, the topbar (5 badges + logo +
+   two-line title) and composer still ran full desktop padding, cramping
+   hard on a real phone screen. Nothing here changes layout structure, just
+   spacing/sizing so the same elements fit comfortably narrower. */
+@media (max-width: 480px) {
+  .topbar {
+    padding: 0.55em 0.7em;
+  }
+  .subtitle {
+    display: none;
+  }
+  .topbar h1 {
+    font-size: 0.95em;
+  }
+  .topbar-meta {
+    gap: 0.35em;
+  }
+  .badge {
+    padding: 0.3em 0.6em;
+    font-size: 0.72em;
+  }
+  .chat-shell {
+    padding: 0 0.7em;
+  }
+  .msg {
+    max-width: 92%;
+  }
+  .msg-assistant {
+    max-width: 100%;
+  }
+  .composer {
+    padding: 0.7em 0 1em;
+    gap: 0.5em;
+  }
+  .composer textarea {
+    padding: 0.8em 0.9em;
+  }
+  .send-btn {
+    padding: 0.85em 1em;
+  }
+}
+
+/* ── Chat shell ──────────────────────────────────────────────────────── */
+
+.chat-shell {
+  /* Was capped at max-width: 920px + margin: 0 auto -- on a wide window
+     that left large empty margins on both sides, which put .chat-log's
+     scrollbar (a child of this element) floating in the middle of the
+     screen instead of at the actual edge of the page. Widened to 1400px,
+     which helped -- but still centered itself via margin:auto, and once
+     .chat-log/.composer below ALSO started centering their own narrower
+     680px reading column (via their own padding), the two centering
+     passes stacked: this element's own auto-margin PLUS its children's
+     inner padding, compounding into a much bigger void than either one
+     alone on a genuinely wide monitor (confirmed live via screenshot --
+     the composer's Ask button sat with a huge asymmetric-looking gap
+     after it). Uncapped entirely now -- .chat-shell simply spans the full
+     available width, and .chat-log/.composer are the ONLY place width is
+     ever constrained, in one pass, not two. This is also strictly BETTER
+     for the original scrollbar concern above: .chat-log's scrollbar now
+     always sits at the literal physical edge of the window, not just "a
+     large cap" away from it. */
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0 1.5em;
+  min-height: 0;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+/* Setting `display` unconditionally otherwise silently defeats the
+   `hidden` attribute app.js's setActiveView toggles on this element --
+   same class of bug as .live-doc-body/.doc-viewer-mode-toggle elsewhere
+   in this file (see their own comments for the full explanation): author
+   CSS setting `display` always wins over the browser's own default
+   `[hidden] { display: none }`, regardless of when JS sets/clears it. */
+.chat-shell[hidden] {
+  display: none;
+}
+
+.chat-log {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-width: 0;
+  scroll-behavior: smooth; /* app.js snaps chatLog.scrollTop to scrollHeight
+                               on each new message/thinking-step, not on
+                               every token -- an eased scroll there reads as
+                               a considered "carry me to the new message"
+                               motion instead of an instant jolt. Reduced-
+                               motion users get the instant jump back below. */
+  padding: 1.5em 0.2em;
+  /* Centers a reading column via padding rather than a max-width +
+     margin:auto wrapper -- this element IS the scroll container (overflow-y
+     above), so capping ITS width directly would put its own scrollbar
+     floating in the middle of the screen on a wide window instead of at
+     the true page edge (a real, previously-fixed bug -- see .chat-shell's
+     own comment on why it was widened to 1400px in the first place). This
+     keeps that fix intact (chat-log still spans the full shell, scrollbar
+     still at the real edge) while visually narrowing the conversation
+     itself into a calmer column instead of messages hugging the left/right
+     edges of a very wide window.
+
+     Column width is `min(1400px, 94%)`, not a fixed px value -- a fixed
+     680px cap (the original value here) left large, fixed-size empty
+     margins on a genuinely wide monitor no matter how big the window got,
+     which is exactly where it hurt most: a wide synthesizer table (e.g.
+     an ADM matrix) got squeezed into that same 680px and had to scroll
+     horizontally inside its own box while most of the screen sat empty.
+     `min(1400px, 94%)` instead scales the column with the actual viewport
+     -- wide on a wide window (where a table needs the room), naturally
+     narrower on a small one -- capped at 1400px so an ultrawide monitor
+     doesn't stretch prose into an unreadably long line. */
+  padding-left: max(0.2em, calc((100% - min(1400px, 94%)) / 2));
+  padding-right: max(0.2em, calc((100% - min(1400px, 94%)) / 2));
+  display: flex;
+  flex-direction: column;
+  gap: 1.4em;
+}
+
+.empty-state {
+  margin: auto;
+  text-align: center;
+  padding: 3em 1em;
+  animation: msg-in 0.4s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .empty-state { animation: none; }
+}
+
+.empty-state p {
+  margin: 0.3em 0;
+}
+
+.empty-state p:first-of-type {
+  font-size: 1.05em;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* ── Messages ────────────────────────────────────────────────────────── */
+
+@keyframes msg-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.msg {
+  display: flex;
+  flex-direction: column;
+  max-width: 82%;
+  min-width: 0; /* flex items don't shrink below content size by default --
+                   without this, a long unbroken string (a doc_id, a raw
+                   tool-arg value) forces the bubble past max-width and the
+                   whole page scrolls horizontally instead of the text
+                   wrapping inside its box. */
+  animation: msg-in 0.25s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .msg { animation: none; }
+  .chat-log, .session-list { scroll-behavior: auto; }
+}
+
+.msg-user {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.msg-assistant {
+  align-self: flex-start;
+  align-items: flex-start;
+  max-width: 97%; /* was 92% -- widened further since this is specifically
+                      where tables/decision-log content need the room */
+}
+
+.msg-bubble {
+  padding: 0.9em 1.15em;
+  border-radius: var(--radius);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Assistant answers are rendered as real <p>/<ul>/<ol>/<strong> markup now
+   (see app.js renderAnswerMarkdown) instead of one pre-wrapped text node --
+   give those block elements their own compact spacing rather than relying
+   on the browser's default (large) paragraph/list margins. */
+.msg-bubble p { margin: 0 0 0.6em; }
+.msg-bubble p:last-child { margin-bottom: 0; }
+/* KaTeX-rendered math (see app.js _extractLatex) -- .msg-bubble's own
+   white-space:pre-wrap/overflow-wrap:anywhere are meant for plain prose
+   and would otherwise force-wrap KaTeX's internal layout spans mid-symbol
+   on a long formula; math gets its own horizontal scroll instead, same as
+   a wide table already does, rather than corrupting its layout to fit. */
+.msg-bubble .katex { color: inherit; overflow-wrap: normal; white-space: normal; font-size: 1.05em; }
+.msg-bubble .katex-display { margin: 0.5em 0; overflow-x: auto; overflow-y: hidden; padding-bottom: 2px; }
+.msg-bubble ul, .msg-bubble ol {
+  margin: 0 0 0.6em;
+  padding-left: 1.3em;
+}
+.msg-bubble ul:last-child, .msg-bubble ol:last-child { margin-bottom: 0; }
+.msg-bubble li { margin-bottom: 0.3em; }
+.msg-bubble li:last-child { margin-bottom: 0; }
+.msg-bubble strong { font-weight: 600; }
+
+/* Inline citation chip -- see app.js's _linkifyCitations/renderAssistantMessage.
+   The model still writes a bare "[3]" (referencing that source's own
+   citation_index), but the chip now DISPLAYS the real document name (+
+   page, truncated for length -- full name on hover) instead of the bare
+   digit -- was a tiny fixed-height circular number badge, now a pill sized
+   to its (variable-length) text instead. */
+.citation-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.3em;
+  height: auto;
+  max-width: 16em;
+  padding: 0.05em 0.55em;
+  margin: 0 0.15em;
+  border: none;
+  border-radius: 999px;
+  background: var(--bg-card-hover);
+  color: var(--accent);
+  font-family: "IBM Plex Mono", "Cascadia Code", "Consolas", monospace;
+  font-size: 0.7em;
+  font-weight: 650;
+  line-height: 1.6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: text-top;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.citation-chip:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* A bare label line ("2016:") immediately followed by its own bullets --
+   see renderAnswerMarkdown's isGroupLabel handling. A top rule + no extra
+   indent is what visually ties the bullets to their own heading. Earlier
+   version added its own padding-left AND border on .msg-group, which then
+   STACKED with the nested <ul>'s own default padding-left -- pushing
+   grouped bullet markers further right than the plain top-level bullets
+   right above them, a real misalignment (confirmed live). Fix: .msg-group
+   itself carries no horizontal offset at all -- the label and its nested
+   <ul> share the exact same left edge as every other bullet in the
+   message, so markers line up in one straight column regardless of
+   whether an item is grouped under a year or not. */
+.msg-bubble .msg-group {
+  margin: 0.5em 0 0.6em;
+  padding-top: 0.5em;
+  border-top: 1px solid var(--border);
+}
+.msg-bubble .msg-group:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+.msg-bubble .msg-group:last-child { margin-bottom: 0; }
+.msg-bubble .msg-group-label {
+  margin: 0 0 0.3em;
+  font-family: var(--font-display);
+  font-size: 0.98em;
+  font-weight: 600;
+  color: var(--accent-2);
+}
+.msg-bubble .msg-group ul {
+  margin-bottom: 0;
+  padding-left: 1.3em; /* identical to .msg-bubble ul's own padding-left above -- same column, not additive */
+}
+
+/* GFM pipe tables in an answer (see app.js renderAnswerMarkdown) -- wide
+   tables get their own horizontal scroll so the page/bubble never does. */
+.msg-bubble .msg-table-wrap {
+  overflow-x: auto;
+  margin: 0 0 0.6em;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.msg-bubble .msg-table-wrap:last-child { margin-bottom: 0; }
+
+.msg-bubble table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: auto; /* let each column size to what it actually needs
+                          (a short "Denmark" cell shouldn't claim the same
+                          width as a paragraph-length findings cell) rather
+                          than splitting the 100% evenly across columns */
+  font-size: 0.86em;
+  white-space: normal; /* override the bubble's pre-wrap -- cells wrap normally, not on every source newline */
+}
+
+.msg-bubble th, .msg-bubble td {
+  padding: 0.55em 0.8em;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  /* .msg-bubble sets overflow-wrap: anywhere (needed elsewhere for long
+     unbroken strings like a doc_id) -- inherited into table cells, it was
+     breaking ordinary short words mid-character ("Denmark" -> "Denmar" /
+     "k") the instant auto-layout gave that column anything less than a
+     full word's width. Cells should only wrap at real word boundaries;
+     the long-text columns still wrap fine on spaces, they just do it
+     properly instead of splitting words. */
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+/* A short label column (e.g. Country) should size to its content and
+   never wrap at all, rather than being squeezed by auto-layout's column-
+   balancing -- freeing that width for the long-text columns that actually
+   need it, and directly fixing "Denmark" wrapping mid-word. Long cells
+   (findings/severity paragraphs) are untouched -- they wrap normally. */
+.msg-bubble td:first-child, .msg-bubble th:first-child {
+  white-space: nowrap;
+}
+
+.msg-bubble th:last-child, .msg-bubble td:last-child { border-right: none; }
+.msg-bubble tbody tr:last-child td { border-bottom: none; }
+
+.msg-bubble thead th {
+  background: var(--bg-card-hover);
+  color: var(--text-muted);
+  font-size: 0.85em;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.msg-bubble tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.025); }
+:root[data-theme="light"] .msg-bubble tbody tr:nth-child(even) { background: rgba(0, 0, 0, 0.025); }
+
+/* User's own turn: a plain flat card (no gradient, no white-on-color) --
+   matches how Claude.ai actually renders the user's own messages: a
+   quiet rounded box in a neutral tone, not a bold brand-colored bubble. */
+.msg-user .msg-bubble {
+  background: var(--bg-card-hover);
+  border: 1px solid var(--border);
+  color: var(--user-bubble-text);
+  border-bottom-right-radius: 4px;
+}
+
+/* Assistant's turn: NO box at all -- plain text flowing on the page
+   background, the other half of the same Claude.ai reference (only the
+   user's turn gets a card; the assistant's answer just reads as prose).
+   Kept as the same .msg-bubble element/class (renderAssistantMessage in
+   app.js still targets it) so nothing downstream needs to change -- only
+   its box styling is removed here. */
+.msg-assistant .msg-bubble {
+  background: transparent;
+  border: none;
+  padding: 0.1em 0.15em;
+  box-shadow: none;
+}
+
+.msg-assistant.msg-error .msg-bubble {
+  color: var(--err-text);
+  border-left: 2px solid var(--err);
+  padding-left: 0.9em;
+}
+
+.msg-meta {
+  font-family: "IBM Plex Mono", "Cascadia Code", "Consolas", monospace;
+  font-size: 0.7em;
+  color: var(--text-muted);
+  margin: 0.3em 0.3em 0;
+}
+
+/* ── Detail panel (card) — decision log / tokens / evidence ─────────── */
+
+.detail-card {
+  margin-top: 0.6em;
+  width: 100%;
+  min-width: 0;
+}
+
+.card {
+  padding: 1.1em 1.3em;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  max-width: 100%;
+  overflow-x: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+details.card {
+  padding: 0;
+}
+
+details.card > summary {
+  padding: 0.7em 1.1em;
+  cursor: pointer;
+  font-size: 0.82em;
+  color: var(--text-muted);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  user-select: none;
+}
+
+details.card > summary::-webkit-details-marker { display: none; }
+
+details.card > summary::before {
+  content: "▸";
+  color: var(--accent-2);
+  transition: transform 0.15s ease;
+  display: inline-block;
+}
+
+details[open].card > summary::before {
+  transform: rotate(90deg);
+}
+
+details.card > summary:hover {
+  color: var(--text);
+}
+
+.detail-body {
+  padding: 0 1.1em 1em;
+  font-size: 0.82em;
+  min-width: 0;
+}
+
+.kv-row {
+  display: flex;
+  gap: 0.6em;
+  padding: 0.15em 0;
+  min-width: 0;
+}
+
+.kv-key {
+  color: var(--text-muted);
+  min-width: 9em;
+  flex-shrink: 0;
+}
+
+.kv-val {
+  color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kv-row-muted {
+  color: var(--text-muted);
+  font-style: italic;
+  font-size: 0.9em;
+}
+
+.section-label {
+  font-size: 0.72em;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-2);
+  margin: 0.9em 0 0.35em;
+}
+
+.section-label:first-child { margin-top: 0; }
+
+/* Tool call chips */
+
+.tool-call {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.3em 0.5em;
+  padding: 0.3em 0;
+  font-family: "IBM Plex Mono", "Cascadia Code", "Consolas", monospace;
+  font-size: 0.85em;
+  min-width: 0;
+}
+
+.tool-status {
+  width: 1.1em;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.tool-status.ok { color: var(--ok); }
+.tool-status.fail { color: var(--err); }
+
+.tool-name { color: var(--text); font-weight: 600; flex-shrink: 0; }
+.tool-args {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+  min-width: 0;
+  flex-basis: 100%;
+}
+
+/* Token usage bars */
+
+.token-step {
+  display: grid;
+  grid-template-columns: 8em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0.3em 0;
+  font-family: "IBM Plex Mono", "Cascadia Code", "Consolas", monospace;
+  font-size: 0.82em;
+  min-width: 0;
+}
+
+.token-bar-track {
+  height: 0.5em;
+  background: var(--bg);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  min-width: 0;
+}
+
+.token-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent) 0%, var(--accent-2) 100%);
+  border-radius: 999px;
+}
+
+.token-total {
+  margin-top: 0.5em;
+  padding-top: 0.5em;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85em;
+  font-weight: 600;
+}
+
+/* Sources panel -- one row per retrieved (doc_id, chunk_id) */
+
+.source-row {
+  display: block;
+  padding: 0.55em 0;
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.source-row:last-child { border-bottom: none; }
+
+.source-row-clickable {
+  cursor: pointer;
+  border-radius: 6px;
+  margin: 0 -0.4em;
+  padding-left: 0.4em;
+  padding-right: 0.4em;
+  transition: background 0.12s ease;
+}
+
+.source-row-clickable:hover {
+  background: var(--bg-card-hover);
+}
+
+.source-id {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  font-size: 0.88em;
+  min-width: 0;
+}
+
+.source-docid {
+  color: var(--accent-2);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.source-chunkid {
+  color: var(--text-muted);
+  font-family: "IBM Plex Mono", "Cascadia Code", "Consolas", monospace;
+  font-size: 0.9em;
+}
+
+.source-open-icon {
+  color: var(--accent-2);
+  font-size: 0.95em;
+}
+
+.source-score {
+  color: var(--text-muted);
+  font-size: 0.9em;
+}
+
+.source-badge {
+  font-size: 0.7em;
+  padding: 0.15em 0.55em;
+  border-radius: 999px;
+  border: 1px solid var(--accent-glow);
+  color: var(--accent);
+  background: var(--bg-card-hover);
+  white-space: nowrap;
+}
+
+.source-badge-muted {
+  border-color: var(--border);
+  color: var(--text-muted);
+  background: transparent;
+}
+
+.source-meta {
+  font-size: 0.78em;
+  color: var(--text-muted);
+  margin-top: 0.2em;
+}
+
+.source-title {
+  font-family: var(--font-display);
+  font-size: 0.86em;
+  font-weight: 600;
+  color: var(--text);
+  margin-top: 0.15em;
+  overflow-wrap: anywhere;
+}
+
+.source-excerpt {
+  font-size: 0.82em;
+  color: var(--text-muted);
+  margin-top: 0.4em;
+  padding: 0.55em 0.75em;
+  border-left: 2px solid var(--border);
+  background: var(--bg-panel);
+  border-radius: 0 6px 6px 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* ── Composer ────────────────────────────────────────────────────────── */
+
+.composer {
+  display: flex;
+  gap: 0.7em;
+  align-items: flex-end;
+  /* Previously a full-width bar with a hairline top border separating it
+     from the chat log -- the border read as a dashboard/tool-panel seam.
+     Dropped it: the input itself now carries all the visual weight (a
+     bigger shadow below, its own rounded card), floating over the chat
+     log's own background rather than sitting in a separate bordered
+     strip. Horizontal padding mirrors .chat-log's own centered-column
+     padding (see its comment) so the input lines up with the messages
+     above it. (Briefly tried spanning the shell's own full width instead
+     -- fixed the "void beside the Ask button" complaint, but broke
+     alignment with the message column above it and read as a separate
+     disconnected rectangle. The REAL cause of that void turned out to be
+     .chat-shell double-centering on top of this same padding, now fixed
+     at the source -- see .chat-shell's comment -- so matching .chat-log
+     again is correct without reintroducing the original void.) */
+  padding: 0.9em max(0.2em, calc((100% - 680px) / 2)) 1.4em;
+  /* Previously an explicit var(--bg) fill "so it reads as a distinct,
+     grounded bar rather than the chat log just trailing off" -- but
+     .chat-log itself has no background of its own, so the ambient
+     #app-bg blob glow (see its comment near #root) shows through THERE
+     while this opaque strip blocked it from ever showing through HERE,
+     reading as a flat, mismatched rectangle sitting under a warmer,
+     textured chat area. Transparent now -- the input's own card
+     (textarea/button) still carries all the visual weight it needs via
+     its own background/shadow, same as before; only this outer strip's
+     fill changed. */
+  background: transparent;
+  position: relative;
+  z-index: 2;
+}
+
+.composer textarea {
+  flex: 1;
+  resize: none;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  /* Rounder than the standard --radius (14px) -- a softer, more pill-like
+     input shape read as the calmer/friendlier tone this redesign is going
+     for, distinct from the more rectangular cards elsewhere on the page. */
+  border-radius: 22px;
+  color: var(--text);
+  padding: 0.95em 1.3em;
+  font-family: inherit;
+  font-size: 0.95em;
+  line-height: 1.4;
+  max-height: 10em;
+  box-shadow: var(--shadow-md);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.composer textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+
+.send-btn {
+  border-radius: 20px; /* matches the composer textarea's own 22px pill shape */
+  border: 1px solid transparent;
+  padding: 0.85em 1.4em;
+  font-size: 0.95em;
+  font-weight: 600;
+  font-family: inherit;
+  color: #fff;
+  /* Previously an accent -> accent-2nd gradient with a glow-drop-shadow
+     hover -- flat solid accent now, consistent with the rest of this
+     redesign's move away from gradients/glows toward calm, flat color. */
+  background: var(--accent);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: filter 150ms, transform 0.1s;
+}
+
+.send-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.send-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.send-btn:disabled {
+  background: var(--disabled-bg);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+/* ── Loading indicator ───────────────────────────────────────────────── */
+
+.thinking {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.6em 0;
+  color: var(--text-muted);
+  font-size: 0.85em;
+}
+
+.spinner {
+  width: 1.1em;
+  height: 1.1em;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent-2);
+  animation: logo-spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; border-top-color: var(--border); }
+}
+
+/* ── Live process trace ──────────────────────────────────────────────────
+   Replaces the old flat ".thinking" spinner+label row -- see app.js's
+   addLiveTraceMessage/appendTraceStep and server.py's api_chat_stream (SSE).
+   Two distinct parts, deliberately not the same element (Claude's own
+   "thinking" indicator works the same way): .live-trace-status is a plain,
+   always-visible line that updates live as the pipeline moves through its
+   three stages -- NOT a toggle, nothing to click. .live-trace-details is a
+   separate, genuinely-collapsed-by-default <details> underneath it, its
+   own "Show details" summary, for anyone who wants the stage-by-stage
+   breakdown. Deliberately does NOT surface individual tool calls (see the
+   comment in app.js) -- just the three stage steps. */
+.live-trace {
+  max-width: 100%;
+  font-size: 0.86em;
+  border-left: 3px solid var(--accent-2);
+  padding: 0.75em 1em;
+}
+
+.live-trace-status {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: 1em;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.live-trace-details {
+  margin-top: 0.6em;
+}
+
+.live-trace-details > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  cursor: pointer;
+  font-size: 0.85em;
+  color: var(--text-muted);
+  list-style: none;
+  user-select: none;
+}
+
+.live-trace-details > summary::-webkit-details-marker { display: none; }
+
+.live-trace-details > summary::before {
+  content: "▸";
+  color: var(--accent-2);
+  transition: transform 0.15s ease;
+  display: inline-block;
+}
+
+.live-trace-details[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.live-trace-details > summary:hover {
+  color: var(--text);
+}
+
+.live-trace-stages {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  padding: 0.6em 0 0 0.1em;
+}
+
+.trace-stage {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  color: var(--text-muted);
+}
+
+.trace-stage-icon {
+  flex-shrink: 0;
+  width: 1em;
+  text-align: center;
+  font-size: 0.85em;
+  line-height: 1;
+}
+
+/* .spinner's own size (1.1em, 2px border) reads as too heavy at this
+   inline-with-text size -- scaled down without touching the shared
+   .spinner rule every other loading indicator on the page also uses. */
+.trace-stage-icon.spinner {
+  width: 0.8em;
+  height: 0.8em;
+  border-width: 1.5px;
+}
+
+.trace-stage-active { color: var(--text); font-weight: 600; }
+.trace-stage-done .trace-stage-icon { color: var(--ok); }
+
+.trace-error {
+  color: var(--err-text);
+  padding-top: 0.2em;
+}
+
+/* ── Document processing card (upload progress, Claude/ChatGPT-style
+   step list) ────────────────────────────────────────────────────────────
+   Lives as its own message in #chatLog (same .msg/.msg-assistant wrapper
+   addThinkingMessage already uses), not just the small pulsing chip in
+   the composer -- the chip stays as a quick-reference row, this card is
+   the actual "what is it doing right now" view. */
+
+.doc-process-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.9em 1.1em;
+  box-shadow: var(--shadow-sm);
+  max-width: 26em;
+}
+
+.doc-process-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin-bottom: 0.7em;
+  font-weight: 600;
+  font-size: 0.92em;
+}
+
+.doc-process-icon {
+  flex-shrink: 0;
+  font-size: 1.1em;
+}
+
+.doc-process-filename {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-process-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+}
+
+.doc-process-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: 0.85em;
+  color: var(--text-muted);
+  transition: color 0.2s;
+}
+
+/* Connecting line down to the NEXT step's icon -- filled/colored once
+   THIS step is done, still neutral otherwise, so the whole checklist
+   reads as a single progressing line rather than isolated dots (the
+   same "growing progress" convention CI/CD step lists use). Positioned
+   relative to this row's own icon column (1.15em wide, centered) down
+   through the row gap (0.5em) to the next icon. */
+.doc-process-step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 0.575em; /* center of the 1.15em icon */
+  top: 1.15em;
+  width: 2px;
+  height: 0.5em;
+  background: var(--border);
+  transition: background 0.3s ease 0.1s;
+}
+
+.doc-process-step.done:not(:last-child)::before {
+  background: var(--ok);
+}
+
+.doc-process-step-icon {
+  flex-shrink: 0;
+  width: 1.15em;
+  height: 1.15em;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7em;
+  border: 2px solid var(--border);
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.doc-process-step.pending .doc-process-step-icon {
+  border-color: var(--border);
+}
+
+.doc-process-step.active {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.doc-process-step.active .doc-process-step-icon {
+  border: none;
+  padding: 0;
+}
+
+.doc-process-step.active .doc-process-step-icon::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent-2);
+  animation: logo-spin 0.8s linear infinite;
+}
+
+.doc-process-step.done {
+  color: var(--text-muted);
+}
+
+.doc-process-step.done .doc-process-step-icon {
+  border-color: var(--ok);
+  background: var(--ok);
+  color: #fff;
+  /* A transition alone can't produce a bounce here -- there's no actual
+     numeric change to interpolate between "no transform" and "scale(1)"
+     for a cubic-bezier to overshoot along. An animation with its own
+     keyframes (0.6 -> 1) gives the "back out" curve real distance to
+     overshoot past 1 before settling, the instant a step completes. */
+  animation: doc-step-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes doc-step-pop {
+  from { transform: scale(0.6); }
+  to   { transform: scale(1); }
+}
+
+.doc-process-step.done .doc-process-step-icon::after {
+  content: "\2713"; /* ✓ -- previously no glyph at all, just a filled circle */
+  font-size: 1.15em;
+  line-height: 1;
+  animation: doc-step-check-in 0.25s ease-out;
+}
+
+@keyframes doc-step-check-in {
+  from { opacity: 0; transform: scale(0.4); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.doc-process-step.failed .doc-process-step-icon {
+  border-color: var(--err);
+  background: var(--err);
+  color: #fff;
+}
+
+.doc-process-step.failed {
+  color: var(--err-text);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doc-process-step-icon,
+  .doc-process-step.done .doc-process-step-icon,
+  .doc-process-step.done .doc-process-step-icon::after {
+    transition: none;
+    animation: none;
+    transform: none;
+  }
+}
+
+.doc-process-footer {
+  margin-top: 0.8em;
+  padding-top: 0.7em;
+  border-top: 1px solid var(--border);
+  font-size: 0.85em;
+}
+
+.doc-process-summary {
+  color: var(--text-muted);
+  margin-bottom: 0.5em;
+}
+
+.doc-process-view-btn {
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 0.85em;
+  font-weight: 600;
+  padding: 0.4em 0.9em;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.doc-process-view-btn:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
+.doc-process-error {
+  color: var(--err-text);
+  font-size: 0.82em;
+  word-break: break-word;
+}
+
+/* ── Scrollbar ───────────────────────────────────────────────────────── */
+
+.chat-log, .session-list, .msg-bubble .msg-table-wrap, .live-doc-text-pane {
+  scrollbar-width: thin;              /* Firefox */
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+.chat-log::-webkit-scrollbar,
+.session-list::-webkit-scrollbar,
+.msg-bubble .msg-table-wrap::-webkit-scrollbar,
+.live-doc-text-pane::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+.chat-log::-webkit-scrollbar-thumb,
+.session-list::-webkit-scrollbar-thumb,
+.msg-bubble .msg-table-wrap::-webkit-scrollbar-thumb,
+.live-doc-text-pane::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 999px;
+}
+.chat-log::-webkit-scrollbar-thumb:hover,
+.session-list::-webkit-scrollbar-thumb:hover,
+.msg-bubble .msg-table-wrap::-webkit-scrollbar-thumb:hover,
+.live-doc-text-pane::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* ── Source document preview panel ─────────────────────────────────────
+   Slides in from the right over the chat, in-page -- clicking a source no
+   longer navigates the tab away to view its PDF (see app.js openDocViewer),
+   just previews it via the existing /api/document/{doc_id} endpoint (which
+   streams the PDF from this server, not directly from MinIO -- see
+   server.py's _fetch_document_pdf) loaded into an iframe. */
+
+.doc-viewer-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  z-index: 39;
+}
+
+.doc-viewer-scrim.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.doc-viewer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(640px, 92vw);
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border);
+  box-shadow: -0.5em 0 2em rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.24s ease;
+  z-index: 40;
+}
+
+.doc-viewer.open {
+  transform: translateX(0);
+}
+
+.doc-viewer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+  padding: 0.75em 0.5em 0.75em 1.1em;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.doc-viewer-title {
+  font-size: 0.92em;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.doc-viewer-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  flex-shrink: 0;
+}
+
+.doc-viewer-action {
+  width: 2em;
+  height: 2em;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1em;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.doc-viewer-action:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.doc-viewer-frame {
+  flex: 1;
+  width: 100%;
+  border: none;
+  /* PDFs render via the browser's native viewer, which paints its own
+     white page background regardless of page theme -- deliberately not
+     themed to match dark mode, same as any embedded document viewer. */
+  background: #fff;
+}
+
+@media (max-width: 760px) {
+  .doc-viewer {
+    width: 100vw;
+  }
+}
+.chat-log::-webkit-scrollbar-track, .session-list::-webkit-scrollbar-track { background: transparent; }
+
+/* ── Upload dashboard (the "Upload" tab -- see .view-tabs above) ─────────
+   A dedicated live-document workspace: a big dropzone + a real list of
+   every live doc in this session with status/actions, rather than only
+   the small composer button + chips (which still also work, unchanged,
+   for uploading without leaving the Query tab -- see app.js's
+   uploadInput vs. uploadDropzoneInput, both calling the same upload
+   logic). Shares currentSessionId/liveDocs with the Query tab entirely --
+   this is a different VIEW of the same data, not a separate one. */
+.upload-shell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2em;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.2em max(0.2em, calc((100% - 680px) / 2)) 2em;
+}
+
+/* Same `[hidden]` override as .chat-shell above -- see its comment. */
+.upload-shell[hidden] {
+  display: none;
+}
+
+.upload-dropzone {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.4em;
+  padding: 2.6em 1.5em;
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+/* Same `[hidden]` override pattern as elsewhere in this file -- see
+   .chat-shell's comment. Now toggled once a ready document exists (see
+   app.js renderUploadDocList), not just a static element. */
+.upload-dropzone[hidden] {
+  display: none;
+}
+
+.upload-dropzone:hover,
+.upload-dropzone:focus-visible,
+.upload-dropzone.dragover {
+  border-color: var(--accent);
+  background: var(--bg-card-hover);
+}
+
+.upload-dropzone-icon {
+  width: 2.2em;
+  height: 2.2em;
+  color: var(--accent);
+}
+
+.upload-dropzone-title {
+  margin: 0.2em 0 0;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.upload-dropzone-hint {
+  margin: 0;
+  font-size: 0.82em;
+  color: var(--text-muted);
+}
+
+.upload-doc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7em;
+}
+
+/* .upload-composer reuses the main .composer/.send-btn classes for visual
+   consistency, but .composer's OWN horizontal padding centers a 680px
+   column against the FULL page width -- .upload-shell (this form's real
+   parent here) already does that same centering itself, so stacking both
+   would double-narrow it (the same class of bug .chat-shell's own comment
+   describes for the double-centering fix). Flat vertical-only padding
+   here instead; horizontal centering is .upload-shell's job alone. */
+.upload-composer {
+  padding: 0.4em 0 0;
+  flex-shrink: 0;
+}
+
+/* Same `[hidden]` override as .chat-shell/.upload-shell above -- .composer
+   sets `display: flex` unconditionally, which otherwise silently defeats
+   the `hidden` attribute app.js toggles on this element. */
+.upload-composer[hidden] {
+  display: none;
+}
+
+.upload-doc-list-empty {
+  color: var(--text-muted);
+  font-size: 0.88em;
+  padding: 0.4em 0.1em;
+}
+
+.upload-doc-card {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  padding: 0.9em 1.1em;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.upload-doc-card-icon {
+  flex-shrink: 0;
+  width: 2.2em;
+  height: 2.2em;
+  border-radius: 8px;
+  background: var(--bg-card-hover);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1em;
+}
+
+.upload-doc-card-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.upload-doc-card-name {
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-doc-card-meta {
+  font-family: "IBM Plex Mono", "Cascadia Code", "Consolas", monospace;
+  font-size: 0.78em;
+  color: var(--text-muted);
+  margin-top: 0.2em;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.upload-doc-card-status-dot {
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.upload-doc-card[data-status="ready"] .upload-doc-card-status-dot { background: var(--ok); }
+.upload-doc-card[data-status="failed"] .upload-doc-card-status-dot { background: var(--err); }
+.upload-doc-card:not([data-status="ready"]):not([data-status="failed"]) .upload-doc-card-status-dot {
+  animation: ragcore-pulse 1.4s ease-in-out infinite;
+}
+
+/* Mini stepper -- only rendered (see app.js renderUploadDocList) while a
+   doc is actively mid-pipeline (rendering/converting/describing/
+   embedding). Replaced a flat filling progress bar with this: the same
+   expressive icon language as the chat-log upload card's own step list
+   (.doc-process-step -- spinning active icon, a checkmark that pops in
+   with a bounce on completion, a connector that fills as it goes) laid
+   out horizontally and compact enough for one card row, instead of a
+   plain bar that showed progress but had none of that personality. */
+.upload-doc-card-steps {
+  display: flex;
+  align-items: center;
+  margin-top: 0.5em;
+}
+
+.upload-step-icon {
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65em;
+  border: 2px solid var(--border);
+  color: #fff;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.upload-step-line {
+  flex: 1;
+  min-width: 0.6em;
+  height: 2px;
+  background: var(--border);
+  transition: background 0.3s ease 0.1s;
+}
+
+.upload-step-icon.active {
+  border: none;
+  position: relative;
+}
+
+.upload-step-icon.active::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent-2);
+  animation: logo-spin 0.8s linear infinite;
+}
+
+.upload-step-icon.done {
+  border-color: var(--ok);
+  background: var(--ok);
+  animation: doc-step-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.upload-step-icon.done::after {
+  content: "\2713";
+  font-size: 1.5em;
+  line-height: 1;
+  animation: doc-step-check-in 0.25s ease-out;
+}
+
+.upload-step-icon.done + .upload-step-line {
+  background: var(--ok);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .upload-step-icon, .upload-step-icon.done, .upload-step-icon.done::after {
+    animation: none;
+    transition: none;
+  }
+  .upload-doc-card-status-dot { animation: none; }
+}
+
+.upload-doc-card-actions {
+  flex-shrink: 0;
+  display: flex;
+  gap: 0.4em;
+}
+
+.upload-doc-card-actions button {
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.78em;
+  font-weight: 600;
+  padding: 0.4em 0.8em;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.upload-doc-card-actions button:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--accent-glow);
+}
+
+.upload-doc-card-actions button.danger:hover {
+  background: color-mix(in srgb, var(--err) 14%, var(--bg-card));
+  border-color: var(--err);
+  color: var(--err-text);
+}
+
+/* ── Live-document chips ─────────────────────────────────────────────────
+   The composer's own small upload button was removed (uploading now only
+   happens via the dedicated Upload tab's dropzone -- see .upload-dropzone
+   below) -- these chips remain in the Query tab purely as a status/
+   management display for whatever's already attached to this chat. */
+
+.upload-dropzone.uploading {
+  animation: ragcore-pulse 1.2s ease-in-out infinite;
+  border-color: var(--accent);
+  cursor: wait;
+}
+
+@keyframes ragcore-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.live-doc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  /* Mirrors .chat-log/.composer's own centered-column padding (see
+     .chat-log's comment) so this row lines up with both. */
+  padding: 0 max(0.2em, calc((100% - 680px) / 2));
+}
+
+.live-doc-chips:empty {
+  display: none;
+}
+
+.live-doc-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.4em 0.7em;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  font-size: 0.82em;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  max-width: 100%;
+}
+
+.live-doc-chip:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--accent);
+}
+
+.live-doc-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 16em;
+}
+
+.live-doc-chip-status {
+  flex-shrink: 0;
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.live-doc-chip[data-status="ready"] .live-doc-chip-status { background: var(--ok); }
+.live-doc-chip[data-status="failed"] .live-doc-chip-status { background: var(--err); }
+.live-doc-chip:not([data-status="ready"]):not([data-status="failed"]) .live-doc-chip-status {
+  animation: ragcore-pulse 1.2s ease-in-out infinite;
+  background: var(--accent);
+}
+
+.live-doc-chip-delete {
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 1em;
+  line-height: 1;
+  padding: 0 0.1em;
+}
+
+.live-doc-chip-delete:hover {
+  color: var(--err);
+}
+
+/* ── Live-document split viewer (Image | Text) ──────────────────────────
+   Lives inside #docViewer (the same drawer/scrim the corpus-PDF iframe
+   uses -- see index.html's stacking-context comment on why both stay
+   outside #root), swapped in for the iframe when openLiveDocViewer runs
+   instead of openDocViewer. */
+
+.doc-viewer-mode-toggle {
+  display: flex;
+  gap: 0.2em;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.2em;
+  flex-shrink: 0;
+}
+
+/* Same `[hidden]` override as .live-doc-body above -- this also sets
+   `display` unconditionally, which otherwise defeats the `hidden`
+   attribute entirely regardless of when app.js sets/clears it. */
+.doc-viewer-mode-toggle[hidden] {
+  display: none;
+}
+
+.doc-viewer-mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.82em;
+  font-weight: 600;
+  padding: 0.35em 0.9em;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.doc-viewer-mode-btn.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.live-doc-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* A plain class rule setting `display` always wins over the browser's own
+   default `[hidden] { display: none }` (author stylesheet beats UA
+   stylesheet regardless of specificity/source order, when neither uses
+   !important) -- so the rule above silently defeated the `hidden`
+   attribute app.js sets on this element for the corpus-PDF (iframe) view
+   path, and #liveDocBody rendered anyway, stacked underneath the iframe,
+   at whatever height its own content happened to need. Confirmed live: a
+   corpus PDF opened via openDocViewer showed the PDF.js viewer on top and
+   this pane's broken "Document page" image + pager below it, both
+   fighting for the same panel's height. This selector has higher
+   specificity than the plain class rule above, so `hidden` actually hides
+   it again. */
+.live-doc-body[hidden] {
+  display: none;
+}
+
+.live-doc-pane {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+}
+
+.live-doc-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fff; /* same reasoning as .doc-viewer-frame -- a scanned
+                        page's own white background isn't themed */
+}
+
+.live-doc-text-pane {
+  padding: 1.1em 1.3em;
+}
+
+.live-doc-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: inherit;
+  font-size: 0.9em;
+  line-height: 1.6;
+  color: var(--text);
+  margin: 0 0 1.2em;
+}
+
+.live-doc-assets {
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+}
+
+.live-doc-asset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg-card);
+}
+
+.live-doc-asset img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fff;
+}
+
+.live-doc-asset-narration {
+  padding: 0.7em 0.9em;
+  font-size: 0.85em;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.live-doc-pager {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  padding: 0.7em;
+  border-top: 1px solid var(--border);
+}
+
+.live-doc-pager-btn {
+  width: 2.2em;
+  height: 2.2em;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  font-size: 1.1em;
+  cursor: pointer;
+}
+
+.live-doc-pager-btn:hover:not(:disabled) {
+  background: var(--bg-card-hover);
+  border-color: var(--accent);
+}
+
+.live-doc-pager-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ── Persisted ADM drawer ─────────────────────────────────────────────── */
+/* Previously read var(--panel)/var(--muted) -- neither token exists
+   anywhere in :root (the real names are --bg-panel/--text-muted), so this
+   whole drawer silently ran on its fallback values only, permanently
+   dark-navy (#111827) regardless of the light/dark toggle, and visibly a
+   different dark than the rest of the app (--bg-panel is #232329) even in
+   dark mode. Switched to the real tokens so this panel finally follows
+   the theme like everything else; transition/shadow brought in line with
+   .doc-viewer (the other right-side drawer) for a consistent slide-in feel. */
+.adm-panel {
+  position: fixed;
+  z-index: 51;
+  top: 0;
+  right: 0;
+  width: min(900px, 96vw);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border);
+  box-shadow: -0.5em 0 2em rgba(0, 0, 0, 0.35);
+  transform: translateX(105%);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.adm-panel.open { transform: translateX(0); }
+.adm-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.adm-panel-header h2 { margin: 2px 0 0; font-size: 22px; font-family: var(--font-display); }
+.adm-panel-kicker { color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .12em; }
+.adm-panel-body { overflow: auto; padding: 20px 24px 48px; color: var(--text); }
+.adm-toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+/* Regenerate/Preview sit below everything else in the panel (requirements,
+   coverage, gaps) -- both are "go deeper" actions taken after skimming the
+   summary, not the first thing offered -- so this variant gets a top rule
+   to read as a distinct closing action bar rather than a continuation of
+   whatever section came right before it. */
+.adm-toolbar-bottom { margin-top: 8px; padding-top: 18px; border-top: 1px solid var(--border); margin-bottom: 0; }
+.adm-toolbar a, .adm-toolbar button, .adm-area-regenerate, .adm-source-link {
+  border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px;
+  background: var(--bg-card); color: var(--text); cursor: pointer; text-decoration: none; font: inherit;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.adm-toolbar a:hover, .adm-toolbar button:hover, .adm-area-regenerate:hover, .adm-source-link:hover {
+  background: var(--bg-card-hover); border-color: var(--accent-glow);
+}
+.adm-toolbar button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.adm-toolbar button.primary:hover { filter: brightness(1.08); background: var(--accent); }
+.adm-coverage {
+  display: flex;
+  align-items: center;
+  gap: 1.1em;
+  padding: 14px 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 18px;
+}
+.adm-coverage-text strong { font-size: 18px; }
+
+/* Ring/gauge, not a horizontal fill bar -- see app.js's own comment on
+   why (a filling bar reads as "still loading", not as a static metric). */
+.adm-coverage-ring-wrap {
+  position: relative;
+  flex-shrink: 0;
+  width: 3.2em;
+  height: 3.2em;
+}
+.adm-coverage-ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg); /* start the fill at 12 o'clock, not 3 o'clock */
+}
+.adm-coverage-ring-track {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 4;
+}
+.adm-coverage-ring-fill {
+  fill: none;
+  stroke: var(--ok);
+  stroke-width: 4;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.5s ease;
+}
+.adm-coverage-ring-pct {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72em;
+  font-weight: 700;
+  color: var(--text);
+}
+.adm-area { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 12px 0; transition: border-color 0.15s ease; }
+.adm-area:hover { border-color: var(--accent-glow); }
+.adm-area-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.adm-area h3 { margin: 0; font-size: 16px; }
+.adm-risk { border-radius: 99px; padding: 3px 9px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.adm-risk-high { background: rgba(224, 90, 90, 0.18); color: var(--err-text); }
+.adm-risk-medium { background: rgba(245, 158, 11, 0.18); color: #d99a2b; }
+.adm-risk-low { background: rgba(76, 175, 80, 0.18); color: var(--ok); }
+.adm-area p { white-space: pre-wrap; line-height: 1.45; }
+.adm-label { color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.adm-tests { margin: 12px 0 0 16px; }
+.adm-test { margin: 10px 0; padding-left: 8px; border-left: 2px solid var(--border); }
+.adm-gap { padding: 10px; border-left: 3px solid #f59e0b; background: rgba(245,158,11,.08); border-radius: 0 8px 8px 0; margin: 8px 0; }
+.adm-source-link { display: inline-block; margin: 3px 4px 3px 0; font-size: 12px; padding: 3px 7px; }
+.adm-empty, .adm-loading { color: var(--text-muted); padding: 30px 0; }
+
+.live-doc-page-label {
+  font-size: 0.85em;
+  color: var(--text-muted);
+  min-width: 6em;
+  text-align: center;
+}
+
+.adm-evidence { font-size: 12px; font-weight: 600; margin: 4px 0 2px; }
+.adm-evidence-ok { color: #16a34a; }
+.adm-evidence-inferred { color: #b45309; }
+.adm-quote { margin: 2px 0 2px 8px; padding-left: 8px; border-left: 2px solid var(--border, #94a3b8); font-size: 12px; opacity: 0.85; }
+
+/* ── ADM Matrix / Test Cases tables ───────────────────────────────────────
+   Mirrors the actual XLSX/DOCX export's own row/column shape (see
+   adm/export_xlsx.py's _write_matrix/_write_test_cases) instead of the
+   previous stack of cards, which looked nothing like what "Download
+   Excel/Word" actually produces. Same table-scrolls-not-the-page pattern
+   already used for wide corpus-answer tables (.msg-table-wrap). */
+.adm-table-wrap {
+  overflow-x: auto;
+  margin: 0 0 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.adm-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+}
+
+.adm-table th, .adm-table td {
+  padding: 0.6em 0.8em;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.adm-table th:last-child, .adm-table td:last-child { border-right: none; }
+.adm-table tbody tr:last-child td { border-bottom: none; }
+
+.adm-table thead th {
+  background: var(--bg-card-hover);
+  color: var(--text-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-weight: 650;
+}
+
+.adm-table tbody tr:hover { background: var(--bg-card-hover); }
+
+/* Only these text-heavy columns (objective/question/criteria/limitations/
+   expected result) wrap -- every other column (area, risk, technique,
+   requirement ids) stays single-line/nowrap above, same reasoning
+   .msg-bubble's own table styling uses: a short label column shouldn't be
+   squeezed by auto-layout just because a long-text column sits next to it. */
+.adm-td-wrap {
+  white-space: normal;
+  min-width: 16em;
+  max-width: 26em;
+}
+
+.adm-table details { cursor: pointer; }
+.adm-table details summary {
+  color: var(--accent-2);
+  font-size: 12px;
+  font-weight: 600;
+  list-style: none;
+}
+.adm-table details summary::-webkit-details-marker { display: none; }
+.adm-table details[open] summary { margin-bottom: 0.5em; }
+.adm-table details .detail-body { padding: 0; min-width: 18em; max-width: 24em; white-space: normal; }
+
+/* ── Executive summary + traceability overlay ──
+   Same fallback-only theming bug as the ADM drawer above (var(--bg)/
+   var(--text)/var(--border) all resolve to real tokens fine here since
+   those three DO exist in :root, so this part already followed the theme
+   -- but the kpi/band colors below were still hardcoded light-mode hexes
+   that read as a mismatched color system, and interactive elements had
+   no hover feedback at all.) */
+.insight-modal { display: none; position: fixed; inset: 0; z-index: 80; flex-direction: column; background: var(--bg); color: var(--text); }
+.insight-modal.open { display: flex; }
+.insight-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--border); }
+.insight-bar h2 { margin: 0; font-size: 18px; font-family: var(--font-display); }
+.insight-actions { display: flex; gap: 8px; }
+.insight-actions button, .insight-actions a {
+  border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px;
+  background: var(--bg-card); color: var(--text); cursor: pointer; text-decoration: none; font: inherit;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.insight-actions button:hover, .insight-actions a:hover { background: var(--bg-card-hover); border-color: var(--accent-glow); }
+.insight-body { flex: 1; overflow: auto; padding: 20px 24px 40px; max-width: 1180px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.insight-section { margin-bottom: 26px; }
+.insight-section h3 { margin: 0 0 8px; font-size: 16px; }
+.insight-muted { color: var(--text-muted); font-size: 13px; margin: 4px 0; }
+.insight-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 26px; }
+.insight-kpi { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+.insight-kpi-label { font-size: 12px; color: var(--text-muted); }
+.insight-kpi-value { font-size: 30px; font-weight: 700; line-height: 1.2; }
+.insight-kpi-sub { font-size: 12px; color: var(--text-muted); }
+.insight-pri { margin: 12px 0 16px; }
+.insight-pri-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.insight-band { font-size: 12px; font-weight: 700; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; }
+span.insight-band-high { background: rgba(224, 90, 90, 0.18); color: var(--err-text); }
+span.insight-band-medium { background: rgba(245, 158, 11, 0.18); color: #d99a2b; }
+span.insight-band-low { background: rgba(76, 175, 80, 0.18); color: var(--ok); }
+.insight-bar-track { height: 8px; background: var(--border); border-radius: 4px; margin: 6px 0; overflow: hidden; }
+.insight-bar-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+div.insight-band-high { background: var(--err); }
+div.insight-band-medium { background: #f59e0b; }
+div.insight-band-low { background: var(--ok); }
+.insight-drivers { margin: 2px 0 0 18px; padding: 0; font-size: 13px; color: var(--text-muted); }
+.insight-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; margin: 8px 0; }
+.insight-req { font-size: 13px; margin: 4px 0; }
+.insight-caveats { font-size: 13px; color: var(--text-muted); }
+.trace-svg { width: 100%; height: auto; min-width: 900px; }
+.trace-col { font-size: 12px; font-weight: 700; fill: currentColor; opacity: 0.7; }
+/* Was hardcoded slate-blue (#64748b / rgba(148,163,184,...)) regardless of
+   theme -- the one part of the ADM insight views that never picked up the
+   app's own warm palette (--accent/--accent-2/--bg-card/--border, already
+   used by .insight-card, .adm-table, .citation-chip etc.), which is why it
+   read as a flat, generic diagram bolted onto an otherwise warm UI. */
+.trace-edge { fill: none; stroke: var(--border); stroke-width: 1.25; opacity: 0.6; transition: stroke 0.15s ease, stroke-width 0.15s ease, opacity 0.15s ease; }
+/* A 1px line recoloring between two muted warm hues was too subtle to
+   register as "highlighted" -- a glow (drop-shadow, using the theme's own
+   --accent-glow token) plus a visible width jump reads as "lit up" at a
+   glance. Hovering a node now also highlights the boxes at the other end
+   of each connecting line (see app.js's nodeEls/.on toggling), not just
+   the thin lines themselves, which is the bigger, more obvious change. */
+.trace-edge.on { stroke: var(--accent); stroke-width: 2.5; opacity: 1; filter: drop-shadow(0 0 3px var(--accent-glow)); }
+.trace-node { cursor: pointer; }
+.trace-box { fill: var(--bg-card); stroke: var(--border); stroke-width: 1; transition: stroke 0.15s ease, fill 0.15s ease, filter 0.15s ease; }
+.trace-box.trace-bad { stroke: var(--err); stroke-width: 1.5; }
+.trace-box.trace-dashed { stroke-dasharray: 4 3; }
+.trace-node:hover .trace-box, .trace-node.on .trace-box { stroke: var(--accent); stroke-width: 1.75; fill: var(--bg-card-hover); filter: drop-shadow(0 0 3px var(--accent-glow)); }
+.trace-label { font-size: 11px; fill: currentColor; pointer-events: none; }
+.trace-detail { position: sticky; bottom: 0; background: var(--bg); }
+
+@media print {
+  body > *:not(#insightModal) { display: none !important; }
+  .insight-modal { position: static; display: block !important; background: #fff; color: #111; }
+  .insight-bar .insight-actions { display: none; }
+  .insight-body { overflow: visible; max-width: none; padding: 0; }
+  .insight-kpi, .insight-card, .insight-pri { break-inside: avoid; }
+}

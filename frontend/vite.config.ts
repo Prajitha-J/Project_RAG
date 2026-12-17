@@ -2,9 +2,9 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // Dev: `npm run dev` serves the app and forwards API calls to a running
-// backend (default: the wgita-rag-test container). Prod: `npm run build`
+// backend (default: the ragcore-rag-test container). Prod: `npm run build`
 // emits dist/, which webapp/server.py serves directly.
-const backend = process.env.WGITA_BACKEND ?? 'http://localhost:18899'
+const backend = process.env.RAGCORE_BACKEND ?? 'http://localhost:18899'
 
 export default defineConfig({
   plugins: [react()],

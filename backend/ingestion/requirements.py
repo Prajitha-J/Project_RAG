@@ -159,12 +159,12 @@ def infer_requirements_llm(
     module across the whole document so IDs don't collide.
 
     Import of llm_client is deferred to call time (same lazy-import
-    convention wgita_db_client.py uses for get_embedding) so this module
+    convention ragcore_db_client.py uses for get_embedding) so this module
     stays importable — and its pure logic testable — without a live LLM
     endpoint configured.
     """
     import json as _json
-    from wgita.core import llm_client
+    from ragcore.core import llm_client
 
     counters = module_counters if module_counters is not None else {}
     inferred: list[dict] = []

@@ -9,7 +9,7 @@ Runs as its OWN process (see the plan's "Docling runs in a separate
 ingestion worker process" decision) — never imported by webapp/server.py.
 Start it with:
 
-    wgita_venv/Scripts/python.exe -m ingestion.worker
+    ragcore_venv/Scripts/python.exe -m ingestion.worker
 
 It communicates with the webapp ONLY through live_documents.status
 (claimed via live_db.claim_next_queued's SELECT ... FOR UPDATE SKIP LOCKED)
@@ -38,29 +38,29 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 # load_dotenv() is what actually populates os.environ from .env, and
 # nothing else in this file imported config until now. Without this,
 # live_db.claim_next_queued() (called from the main loop below, before any
-# lazy `import wgita_tools`/`import config` inside process_document ever
+# lazy `import ragcore_tools`/`import config` inside process_document ever
 # runs) would be the first thing to touch CHAT_DB_* and would see only
 # os.getenv's bare defaults instead of the real .env values -- confirmed
 # live as a real failure mode during development (a wrong-password
 # connection error) before this line was added. server.py avoids this only
 # because it happens to `import config` directly at module scope; this file
 # didn't, so it needs the same import for the same reason.
-from wgita.core import config  # noqa: F401  (imported for its load_dotenv() side effect)
-from wgita.live import limits
+from ragcore.core import config  # noqa: F401  (imported for its load_dotenv() side effect)
+from ragcore.live import limits
 
-logging.basicConfig(level=os.getenv("WGITA_LOG_LEVEL", "INFO"))
+logging.basicConfig(level=os.getenv("RAGCORE_LOG_LEVEL", "INFO"))
 logger = logging.getLogger(__name__)
 
-POLL_INTERVAL_SECONDS = float(os.getenv("WGITA_LIVE_WORKER_POLL_SECONDS", "3.0"))
-KEEP_SOURCE_PDF = os.getenv("WGITA_LIVE_KEEP_SOURCE_PDF", "false").lower() == "true"
+POLL_INTERVAL_SECONDS = float(os.getenv("RAGCORE_LIVE_WORKER_POLL_SECONDS", "3.0"))
+KEEP_SOURCE_PDF = os.getenv("RAGCORE_LIVE_KEEP_SOURCE_PDF", "false").lower() == "true"
 
 # Housekeeping (retention and recovery of stranded documents). On unless switched off.
-HOUSEKEEPING = os.getenv("WGITA_LIVE_HOUSEKEEPING", "1").strip().lower() in ("1", "true", "yes", "on")
-HEARTBEAT_SECONDS = float(os.getenv("WGITA_LIVE_HEARTBEAT_SECONDS", "30"))          # a worker holding a document says so this often
-STALE_MINUTES = int(os.getenv("WGITA_LIVE_STALE_MINUTES", "15"))                    # no heartbeat for this long = the worker is gone
-MAX_ATTEMPTS = int(os.getenv("WGITA_LIVE_MAX_ATTEMPTS", "2"))                       # times a document is processed before it is failed
-SWEEP_INTERVAL_SECONDS = float(os.getenv("WGITA_LIVE_SWEEP_INTERVAL_SECONDS", "3600"))   # how often retention is applied
-RECOVERY_INTERVAL_SECONDS = float(os.getenv("WGITA_LIVE_RECOVERY_INTERVAL_SECONDS", "120"))
+HOUSEKEEPING = os.getenv("RAGCORE_LIVE_HOUSEKEEPING", "1").strip().lower() in ("1", "true", "yes", "on")
+HEARTBEAT_SECONDS = float(os.getenv("RAGCORE_LIVE_HEARTBEAT_SECONDS", "30"))          # a worker holding a document says so this often
+STALE_MINUTES = int(os.getenv("RAGCORE_LIVE_STALE_MINUTES", "15"))                    # no heartbeat for this long = the worker is gone
+MAX_ATTEMPTS = int(os.getenv("RAGCORE_LIVE_MAX_ATTEMPTS", "2"))                       # times a document is processed before it is failed
+SWEEP_INTERVAL_SECONDS = float(os.getenv("RAGCORE_LIVE_SWEEP_INTERVAL_SECONDS", "3600"))   # how often retention is applied
+RECOVERY_INTERVAL_SECONDS = float(os.getenv("RAGCORE_LIVE_RECOVERY_INTERVAL_SECONDS", "120"))
 
 
 class _Heartbeat:
@@ -73,7 +73,7 @@ class _Heartbeat:
         self._thread = threading.Thread(target=self._run, name=f"heartbeat-{doc_id[:8]}", daemon=True)
 
     def _run(self) -> None:
-        from wgita.live import live_db
+        from ragcore.live import live_db
         while not self._stop.wait(HEARTBEAT_SECONDS):
             try:
                 live_db.touch_heartbeat(self.doc_id)
@@ -93,7 +93,7 @@ class _Heartbeat:
 # on/off regardless of what the regex pass found. See requirements.py's
 # build_requirement_inventory docstring for why "off by default" silently
 # broke on real (non-tagged-ID) documents.
-_REQUIRE_LLM_REQUIREMENTS_PASS_RAW = os.getenv("WGITA_LIVE_LLM_REQUIREMENTS_PASS")
+_REQUIRE_LLM_REQUIREMENTS_PASS_RAW = os.getenv("RAGCORE_LIVE_LLM_REQUIREMENTS_PASS")
 REQUIRE_LLM_REQUIREMENTS_PASS = (
     _REQUIRE_LLM_REQUIREMENTS_PASS_RAW.lower() == "true"
     if _REQUIRE_LLM_REQUIREMENTS_PASS_RAW is not None else None
@@ -136,8 +136,8 @@ def _process_document(doc_row: dict) -> None:
     crash the worker loop itself (see run_forever's own try/except, which
     is the second, outer safety net for anything that escapes this
     function regardless)."""
-    from wgita.live import live_db
-    from wgita.pipeline import wgita_tools  # for upload_minio_file / download_minio_file is not used here (webapp fetches; worker gets bytes from the caller)
+    from ragcore.live import live_db
+    from ragcore.pipeline import ragcore_tools  # for upload_minio_file / download_minio_file is not used here (webapp fetches; worker gets bytes from the caller)
 
     doc_id = str(doc_row["doc_id"])
     user_id = doc_row["user_id"]
@@ -169,7 +169,7 @@ def _process_document(doc_row: dict) -> None:
         for result in preprocessed:
             webp = image_to_webp_bytes(result.image)
             image_key = f"{prefix}pages/p{result.page:04d}.webp"
-            wgita_tools.upload_minio_file(image_key, webp, content_type="image/webp")
+            ragcore_tools.upload_minio_file(image_key, webp, content_type="image/webp")
             live_db.upsert_page(
                 doc_id, result.page, user_id, session_id,
                 minio_image_key=image_key, precheck=result.to_report_dict(),
@@ -217,7 +217,7 @@ def _process_document(doc_row: dict) -> None:
         # must see the raw chunks), BEFORE requirements/identify/embed so
         # nothing downstream sees the noise. No model call; every change is
         # listed in clean_report and kept in the document's quality record.
-        from wgita.corpus.corpus_clean import clean_document
+        from ragcore.corpus.corpus_clean import clean_document
         chunks, clean_report = clean_document(chunks)
 
         # ── requirements ─────────────────────────────────────────────────
@@ -237,7 +237,7 @@ def _process_document(doc_row: dict) -> None:
         for asset in converted.assets:
             key = f"{prefix}assets/{asset.kind}s/{len(asset_ids)+1:04d}.webp"
             if asset.image_bytes:
-                wgita_tools.upload_minio_file(key, asset.image_bytes, content_type="image/webp")
+                ragcore_tools.upload_minio_file(key, asset.image_bytes, content_type="image/webp")
             asset_id = live_db.insert_asset(
                 doc_id, user_id, session_id, chunk_id=None, asset_type=asset.kind,
                 caption=asset.caption, minio_bucket=_minio_bucket(), minio_image_key=key,
@@ -293,10 +293,10 @@ def _process_document(doc_row: dict) -> None:
         # ── emit ────────────────────────────────────────────────────────
         n_chunks = live_db.insert_chunks(doc_id, user_id, session_id, chunks)
         import os as _os
-        if _os.getenv("WGITA_LIVE_ES", "0").strip().lower() in ("1", "true", "yes", "on"):
+        if _os.getenv("RAGCORE_LIVE_ES", "0").strip().lower() in ("1", "true", "yes", "on"):
             # The Elasticsearch keyword leg of live search (webapp/live_es.py): a failure here fails the document with a named detail,
             # not a document that looks ready and is silently missing from one search leg.
-            from wgita.live import live_es
+            from ragcore.live import live_es
             live_es.index_chunks(doc_id, user_id, session_id, chunks)
         n_reqs = live_db.insert_requirements(doc_id, user_id, session_id, requirements)
 
@@ -336,8 +336,8 @@ def _process_document(doc_row: dict) -> None:
 
 
 def _minio_bucket() -> str:
-    from wgita.core import config
-    return config.WAGITA_MINIO_BUCKET
+    from ragcore.core import config
+    return config.RAGCORE_MINIO_BUCKET
 
 
 # ── Staging area for source PDF bytes between upload and worker pickup ────
@@ -351,16 +351,16 @@ def _staging_key(doc_id: str) -> str:
 
 
 def _fetch_pending_pdf_bytes(doc_id: str) -> bytes | None:
-    from wgita.pipeline import wgita_tools
-    return wgita_tools.download_minio_file(_staging_key(doc_id))
+    from ragcore.pipeline import ragcore_tools
+    return ragcore_tools.download_minio_file(_staging_key(doc_id))
 
 
 def _discard_pending_pdf_bytes(doc_id: str) -> None:
     """Original PDF bytes are dropped once ingestion finishes -- see this
     module's docstring."""
-    from wgita.pipeline import wgita_tools
+    from ragcore.pipeline import ragcore_tools
     try:
-        client = wgita_tools.get_minio_client()
+        client = ragcore_tools.get_minio_client()
         if client:
             client.remove_object(_minio_bucket(), _staging_key(doc_id))
     except Exception:
@@ -370,21 +370,21 @@ def _discard_pending_pdf_bytes(doc_id: str) -> None:
 def _clear_stopped_attempt(row: dict) -> None:
     """Remove what a stopped attempt left, in every store, but keep the document row, its pages and the staged source PDF (the next
     attempt needs it). Raises if a store cannot be cleaned, so the document is not queued over a half-cleared attempt."""
-    from wgita.live import live_db, live_vectors
-    from wgita.pipeline import wgita_tools
+    from ragcore.live import live_db, live_vectors
+    from ragcore.pipeline import ragcore_tools
     doc_id = str(row["doc_id"])
     live_db.clear_ingest_output(doc_id)
     live_vectors.delete_document_vectors(doc_id)
     if row.get("minio_prefix"):
-        wgita_tools.remove_minio_prefix(row["minio_prefix"])
-    if os.getenv("WGITA_LIVE_ES", "0").strip().lower() in ("1", "true", "yes", "on"):
-        from wgita.live import live_es
+        ragcore_tools.remove_minio_prefix(row["minio_prefix"])
+    if os.getenv("RAGCORE_LIVE_ES", "0").strip().lower() in ("1", "true", "yes", "on"):
+        from ragcore.live import live_es
         live_es.delete_document(doc_id)
 
 
 def recover_stranded_documents() -> None:
     """Documents a worker stopped on are started again (up to MAX_ATTEMPTS) or failed with a plain message."""
-    from wgita.live import live_db
+    from ragcore.live import live_db
     found = live_db.recover_stranded(STALE_MINUTES, MAX_ATTEMPTS)
     for row in found["failed"]:
         logger.warning("worker: doc_id=%s failed -- processing did not finish (attempt %s)", row["doc_id"], row["attempts"])
@@ -400,8 +400,8 @@ def recover_stranded_documents() -> None:
 
 def apply_retention() -> int:
     """Remove every document whose retention has passed from every store. Returns how many were removed."""
-    from wgita.live import live_db
-    from wgita.live.purge import purge_document_everywhere
+    from ragcore.live import live_db
+    from ragcore.live.purge import purge_document_everywhere
     removed = 0
     while True:
         batch = live_db.expired_documents(limit=50)
@@ -419,7 +419,7 @@ def apply_retention() -> int:
 
 def run_forever() -> None:
     logger.info("ingestion worker started, polling every %.1fs", POLL_INTERVAL_SECONDS)
-    from wgita.live import live_db
+    from ragcore.live import live_db
     last_recovery = last_sweep = 0.0          # both run at start, then on their intervals
     while True:
         try:

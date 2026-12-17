@@ -5,14 +5,14 @@ import { ArrowUpRightIcon, BookIcon, BrandMark, LeafIcon, ReportIcon, ScaleIcon 
 
 type IconC = ComponentType<{ className?: string }>
 
-const ICONS: Record<string, IconC> = { wgita: ReportIcon, intosai: ScaleIcon, wgea: LeafIcon, wgita_manuals: BookIcon }
+const ICONS: Record<string, IconC> = { ragcore: ReportIcon, standards: ScaleIcon, envaudit: LeafIcon, ragcore_manuals: BookIcon }
 
 // One starter per corpus, so a first-time user sees the range of what can be asked.
 const STARTERS: { corpus: string; question: string }[] = [
-  { corpus: 'wgita', question: 'What common problems do SAIs find when auditing large government IT projects?' },
-  { corpus: 'intosai', question: 'What does ISSAI 300 say about setting performance audit objectives?' },
-  { corpus: 'wgea', question: 'How have SAIs audited government action on climate change adaptation?' },
-  { corpus: 'wgita_manuals', question: "What does CAG's IS Audit Manual say about reviewing access controls?" },
+  { corpus: 'ragcore', question: 'What common problems do SAIs find when auditing large government IT projects?' },
+  { corpus: 'standards', question: 'What does ISSAI 300 say about setting performance audit objectives?' },
+  { corpus: 'envaudit', question: 'How have SAIs audited government action on climate change adaptation?' },
+  { corpus: 'ragcore_manuals', question: "What does CAG's IS Audit Manual say about reviewing access controls?" },
 ]
 
 interface Props {

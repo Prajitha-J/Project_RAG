@@ -15,7 +15,7 @@ import { citedSources, MARKER_RE, MARKER_RUN_RE, sourceName } from './citations'
 // showed up as literal, unrendered "<br>" text before rehypeRaw/
 // rehypeSanitize were added here, since react-markdown drops raw HTML
 // entirely by default rather than rendering or escaping it -- see the
-// backend's wgita_agents.detect_output_leak_llm for the other half of this
+// backend's ragcore_agents.detect_output_leak_llm for the other half of this
 // fix, which still catches genuinely broken/malformed/leaked markup that
 // isn't legitimate HTML like this). rehypeRaw parses that embedded HTML into
 // real nodes; rehypeSanitize (the standard GitHub-derived default schema)

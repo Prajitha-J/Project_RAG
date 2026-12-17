@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STANDARDS Audit Intelligence</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='none' stroke='%23d97757' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='2' y1='12' x2='22' y2='12' stroke='%23d97757' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z' fill='none' stroke='%23d97757' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <!-- Newsreader for large headings/source titles/editorial emphasis
+       (--font-display in style.css); DM Sans for navigation, body text,
+       buttons, and interface controls (the default font-family below);
+       IBM Plex Mono for timestamps, IDs, labels, and metadata (token
+       counts, tool args, doc/chunk ids). Intended to read as authoritative
+       and research-focused rather than a generic app UI. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Newsreader:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/style.css" />
+  <!-- KaTeX -- renders $...$/$$...$$ LaTeX math the model writes into an
+       answer (common for audit-formula/statistical content) as real
+       typeset math instead of showing the raw "$...$" source text. See
+       app.js's _extractLatex/renderAnswerMarkdown. -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
+</head>
+<body>
+  <div id="app-bg" aria-hidden="true"><span></span><span></span></div>
+  <div id="root">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <button type="button" id="sidebarToggle" class="sidebar-toggle" title="Toggle chat history" aria-label="Toggle chat history">
+          <span></span><span></span><span></span>
+        </button>
+        <svg class="logo-mark" viewBox="0 0 24 24" aria-hidden="true">
+          <circle class="logo-mark-line" cx="12" cy="12" r="10" />
+          <line class="logo-mark-line" x1="2" y1="12" x2="22" y2="12" />
+          <path class="logo-mark-line" d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+        </svg>
+        <div>
+          <h1>STANDARDS Audit Intelligence</h1>
+          <p class="subtitle">LLM-first RAG pipeline &middot; SAI audit-report corpus</p>
+        </div>
+      </div>
+      <div class="topbar-meta">
+        <!-- Previously 4 separate pills side by side (mode/admin/username/
+             logout) -- consolidated into one clickable account chip with a
+             dropdown, same pattern as any app's top-right account menu.
+             Element ids kept exactly the same (modeBadge/adminLink/
+             userBadge/logoutBtn) so app.js's existing bindings for all of
+             them needed zero changes, only their container/markup moved. -->
+        <div class="user-menu">
+          <button type="button" id="userMenuToggle" class="user-menu-toggle" aria-haspopup="true" aria-expanded="false">
+            <span id="userAvatar" class="user-avatar"></span>
+            <span id="userBadge" class="user-menu-name"></span>
+            <svg class="user-menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+          <div id="userMenuPanel" class="user-menu-panel" hidden role="menu">
+            <button type="button" id="modeBadge" class="user-menu-item" role="menuitem" title="Click to switch retrieval mode">mode: &hellip;</button>
+            <a id="adminLink" href="/admin" class="user-menu-item" role="menuitem" title="Admin: view all users' sessions" hidden>Admin dashboard</a>
+            <button type="button" id="logoutBtn" class="user-menu-item user-menu-item-danger" role="menuitem">Log out</button>
+          </div>
+        </div>
+        <button type="button" id="themeToggle" class="theme-toggle" title="Toggle light/dark theme" aria-label="Toggle light/dark theme">
+          <span id="themeToggleIcon">&#9789;</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <aside id="sidebar" class="sidebar">
+        <button type="button" id="newChatBtn" class="new-chat-btn">
+          <span>+</span> New chat
+        </button>
+
+        <!-- Two dashboards sharing one session (see app.js setActiveView):
+             "Query" is the existing corpus chat; "Upload" is a dedicated
+             live-document workspace (bigger dropzone, a real list of every
+             live doc in this session with status/actions, not just the
+             small chips that still also live inline in the composer
+             below). Both read/write the SAME currentSessionId/liveDocs
+             state -- switching views never loses or forks the
+             conversation. Styled/placed as sidebar nav rows, not a top
+             tab bar. -->
+        <nav class="sidebar-nav" role="tablist">
+          <button type="button" id="viewTabQuery" class="sidebar-nav-item active" data-view="query" role="tab" aria-selected="true">
+            <svg class="sidebar-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H7l-3 3V5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            Query
+          </button>
+          <button type="button" id="viewTabUpload" class="sidebar-nav-item" data-view="upload" role="tab" aria-selected="false">
+            <svg class="sidebar-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M12 4l-4 4M12 4l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            Upload
+          </button>
+        </nav>
+
+        <div class="sidebar-label">Recent chats</div>
+        <div id="sessionList" class="session-list">
+          <div class="session-list-empty read-the-docs">No saved chats yet.</div>
+        </div>
+      </aside>
+      <button
+        type="button"
+        id="sidebarSlideToggle"
+        class="sidebar-slide-toggle"
+        title="Close chat history"
+        aria-label="Close chat history"
+      >&#8249;</button>
+      <div
+        id="sidebarResizeHandle"
+        class="sidebar-resize-handle"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize chat history panel"
+        tabindex="0"
+      ></div>
+
+      <div class="main-view">
+      <main id="chatShell" class="chat-shell">
+        <div id="chatLog" class="chat-log">
+          <div class="empty-state">
+            <p>Ask a question about the audit-report corpus.</p>
+          </div>
+        </div>
+
+        <!-- Live-uploaded documents for this chat: filename + ingestion
+             status, clickable to open the split image/text viewer once
+             ready. Empty (and hidden via CSS :empty) until an upload
+             happens -- see renderDocChips in app.js. -->
+        <div id="liveDocChips" class="live-doc-chips" aria-live="polite"></div>
+
+        <form id="composer" class="composer">
+          <textarea
+            id="queryInput"
+            placeholder="Ask about an audit report… (Shift+Enter for newline)"
+            rows="1"
+          ></textarea>
+          <button type="submit" id="sendBtn" class="send-btn" title="Send">
+            <span class="send-btn-label">Ask</span>
+          </button>
+        </form>
+      </main>
+
+      <section id="uploadShell" class="upload-shell" hidden aria-label="Live document upload">
+        <div id="uploadDropzone" class="upload-dropzone" role="button" tabindex="0">
+          <svg class="upload-dropzone-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 16V4M12 4l-5 5M12 4l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <p class="upload-dropzone-title">Drop a document here, or click to browse</p>
+          <p class="upload-dropzone-hint">PDF &middot; ingested and indexed for this chat, same as the composer's upload button</p>
+          <input type="file" id="uploadDropzoneInput" accept="application/pdf" hidden />
+        </div>
+        <div id="uploadDocList" class="upload-doc-list"></div>
+
+        <!-- Shown instead of the dropzone once at least one document in
+             this session is ready (see app.js renderUploadDocList) --
+             submitting reuses the exact same submitQuery() the main
+             composer calls, then switches to the Query tab to watch the
+             live trace/answer unfold where the conversation actually
+             renders (#chatLog lives in .chat-shell, not here). -->
+        <form id="uploadComposer" class="composer upload-composer" hidden>
+          <textarea
+            id="uploadQueryInput"
+            placeholder="Ask about this document… (Shift+Enter for newline)"
+            rows="1"
+          ></textarea>
+          <button type="submit" class="send-btn" title="Send">
+            <span class="send-btn-label">Ask</span>
+          </button>
+        </form>
+      </section>
+      </div>
+    </div>
+  </div>
+  <div id="docViewerScrim" class="doc-viewer-scrim" aria-hidden="true"></div>
+  <!-- Sibling of #docViewerScrim (both outside #root), not nested inside it
+       -- confirmed live as a real bug when it lived inside #root/.app-body:
+       "#root > *" gives .app-body its own z-index:1 stacking context, which
+       traps this panel's z-index:40 INSIDE that context. The scrim's
+       z-index:39, having no such ancestor, then stacks above the entire
+       #root tree instead of just below this panel -- meaning the scrim
+       silently intercepted every scroll/click meant for the PDF iframe
+       underneath it (confirmed via elementFromPoint: it returned the scrim,
+       not the iframe, at the exact same on-screen coordinates). Being a
+       true sibling of the scrim puts both in the same top-level stacking
+       context, where 40 vs 39 finally compares the way the CSS already said. -->
+  <aside id="docViewer" class="doc-viewer" aria-hidden="true" aria-label="Source document preview">
+    <div class="doc-viewer-header">
+      <span id="docViewerTitle" class="doc-viewer-title">Source document</span>
+      <!-- Image/Text toggle -- only shown for a live-uploaded document
+           (openLiveDocViewer), hidden for the corpus-PDF iframe path
+           (openDocViewer), which has no separate "text" view to toggle to. -->
+      <div id="docViewerModeToggle" class="doc-viewer-mode-toggle" hidden>
+        <button type="button" id="docViewerImageBtn" class="doc-viewer-mode-btn active">Image</button>
+        <button type="button" id="docViewerTextBtn" class="doc-viewer-mode-btn">Text</button>
+      </div>
+      <div class="doc-viewer-actions">
+        <a id="docViewerOpenTab" class="doc-viewer-action" target="_blank" rel="noopener noreferrer" title="Open in a new tab" aria-label="Open in a new tab">&#8599;</a>
+        <button type="button" id="docViewerClose" class="doc-viewer-action" title="Close" aria-label="Close preview">&times;</button>
+      </div>
+    </div>
+    <iframe id="docViewerFrame" class="doc-viewer-frame" title="Source document preview"></iframe>
+    <!-- Live-document split view, shown instead of the iframe above when
+         openLiveDocViewer is active (see app.js). -->
+    <div id="liveDocBody" class="live-doc-body" hidden>
+      <div id="liveDocImagePane" class="live-doc-pane">
+        <img id="liveDocImage" class="live-doc-image" alt="Document page" />
+      </div>
+      <div id="liveDocTextPane" class="live-doc-pane live-doc-text-pane" hidden>
+        <pre id="liveDocText" class="live-doc-text"></pre>
+        <div id="liveDocAssets" class="live-doc-assets"></div>
+      </div>
+      <div class="live-doc-pager">
+        <button type="button" id="liveDocPrevPage" class="live-doc-pager-btn" aria-label="Previous page">&#8249;</button>
+        <span id="liveDocPageLabel" class="live-doc-page-label">Page 1</span>
+        <button type="button" id="liveDocNextPage" class="live-doc-pager-btn" aria-label="Next page">&#8250;</button>
+      </div>
+    </div>
+  </aside>
+
+  <aside id="admPanel" class="adm-panel" aria-hidden="true" aria-label="Audit Design Matrix">
+    <div class="adm-panel-header">
+      <div>
+        <div class="adm-panel-kicker">Live document</div>
+        <h2 id="admPanelTitle">Audit Design Matrix</h2>
+      </div>
+      <button type="button" id="admPanelClose" class="doc-viewer-action" aria-label="Close ADM">&times;</button>
+    </div>
+    <div id="admPanelBody" class="adm-panel-body"></div>
+  </aside>
+  <div id="admPanelScrim" class="doc-viewer-scrim" aria-hidden="true"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

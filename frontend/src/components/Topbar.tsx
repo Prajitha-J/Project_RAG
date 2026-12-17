@@ -39,7 +39,7 @@ export function Topbar({ user, mode, theme, page = 'chat', onToggleSidebar, onTo
       <div className="topbar-brand">
         <BrandMark />
         <div>
-          <h1>INTOSAI Audit Intelligence</h1>
+          <h1>STANDARDS Audit Intelligence</h1>
           <p className="subtitle">Audit reports and auditing standards, searched with sources</p>
         </div>
       </div>

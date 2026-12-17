@@ -1,9 +1,9 @@
 """
 ingestion/describe.py — VLM narration for every extracted graph/diagram/
 photo crop, mirroring the existing asset_narrations pattern (see
-wgita_db_client.py's docstring: prose narration embeds far better than raw
+ragcore_db_client.py's docstring: prose narration embeds far better than raw
 chart labels — 0.66 vs 0.55 in the corpus's own confirmed case,
-intosai_db_client.py:501-513).
+standards_db_client.py:501-513).
 
 Per the plan's "retry hard on this endpoint" requirement: this runs in two
 passes. describe_assets() is the main pass over every asset just extracted;
@@ -48,7 +48,7 @@ _PROMPTS = {"table": _TABLE_PROMPT, "graph": _GRAPH_PROMPT, "photo": _PHOTO_PROM
 
 
 def describe_asset(image_bytes: bytes, asset_type: str, caption: str | None = None) -> str:
-    from wgita.core import llm_client
+    from ragcore.core import llm_client
 
     prompt = _PROMPTS.get(asset_type, _GRAPH_PROMPT)
     if caption:
@@ -68,7 +68,7 @@ def describe_assets(assets: list[dict], image_bytes_by_asset: dict[int, bytes], 
     (emit.py) can persist every result via live_db.upsert_narration,
     including the failures, per the plan's "record per-asset success so
     partial failure shows up in the quality report" requirement."""
-    from wgita.core import llm_client
+    from ragcore.core import llm_client
 
     results: dict[int, dict] = {}
     for asset in assets:

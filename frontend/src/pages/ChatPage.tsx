@@ -58,9 +58,9 @@ export default function ChatPage() {
   const [input, setInput] = useState('')
   const [viewing, setViewing] = useState<Viewing | null>(null)
   const [admDoc, setAdmDoc] = useState<LiveDoc | null>(null)
-  const [collapsed, setCollapsed] = useState(() => isNarrow() || readStored('wgita-sidebar-collapsed', (v) => v === 'true', false))
+  const [collapsed, setCollapsed] = useState(() => isNarrow() || readStored('ragcore-sidebar-collapsed', (v) => v === 'true', false))
   const [width, setWidth] = useState(() =>
-    readStored('wgita-sidebar-width', (v) => { const n = Number(v); return n >= SIDEBAR_MIN && n <= SIDEBAR_MAX ? n : null }, 260),
+    readStored('ragcore-sidebar-width', (v) => { const n = Number(v); return n >= SIDEBAR_MIN && n <= SIDEBAR_MAX ? n : null }, 260),
   )
 
   // Sessions we've stopped watching live (navigated away mid-answer, or hit
@@ -138,9 +138,9 @@ export default function ChatPage() {
     if (el) el.scrollTop = messages.length > 0 || progress || loadingSession ? el.scrollHeight : 0
   }, [messages, progress, loadingSession])
 
-  const toggleSidebar = () => setCollapsed((c) => { if (!isNarrow()) store('wgita-sidebar-collapsed', String(!c)); return !c })
+  const toggleSidebar = () => setCollapsed((c) => { if (!isNarrow()) store('ragcore-sidebar-collapsed', String(!c)); return !c })
   const closeSidebarIfNarrow = () => { if (isNarrow()) setCollapsed(true) }
-  const changeWidth = useCallback((w: number) => { setWidth(w); store('wgita-sidebar-width', String(w)) }, [])
+  const changeWidth = useCallback((w: number) => { setWidth(w); store('ragcore-sidebar-width', String(w)) }, [])
 
   async function toggleMode() {
     if (!mode) return

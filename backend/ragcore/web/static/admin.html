@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin · STANDARDS Audit Intelligence</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='none' stroke='%23d97757' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='2' y1='12' x2='22' y2='12' stroke='%23d97757' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z' fill='none' stroke='%23d97757' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Newsreader:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/style.css" />
+  <style>
+    html, body { overflow: auto; }
+    .admin-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 24px 60px;
+      position: relative;
+      z-index: 1;
+    }
+    .admin-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .admin-top h1 {
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      margin: 0 0 2px;
+    }
+    .admin-top p { margin: 0; color: var(--text-muted); font-size: 0.85rem; }
+    .admin-actions { display: flex; gap: 10px; align-items: center; }
+    .admin-link, .admin-btn {
+      font-size: 0.82rem;
+      padding: 7px 13px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      text-decoration: none;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    .admin-link:hover, .admin-btn:hover { background: var(--bg-card-hover); }
+    .admin-btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .admin-btn-primary:hover { opacity: 0.92; background: var(--accent); }
+    .admin-btn-danger:hover { background: color-mix(in srgb, var(--err) 16%, var(--bg-card)); border-color: var(--err); color: var(--err-text); }
+    .add-user-form {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
+    }
+    .add-user-form input, .add-user-form select {
+      padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--bg-card); color: var(--text); font-size: 0.82rem; font-family: inherit;
+    }
+    .add-user-form input { flex: 1 1 160px; min-width: 0; }
+    .add-user-error {
+      margin: 0 0 12px; font-size: 0.78rem; color: var(--err-text); display: none;
+    }
+    .add-user-error.visible { display: block; }
+    .row-actions { display: flex; gap: 6px; }
+    .row-actions button {
+      font-size: 0.72rem; padding: 3px 9px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--bg-card); color: var(--text);
+      cursor: pointer; font-family: inherit;
+    }
+    .admin-section {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+    .admin-section h2 {
+      font-size: 0.95rem;
+      margin: 0 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .admin-section h2 .count {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--text-muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    tr.session-row { cursor: pointer; }
+    tr.session-row td { transition: background 0.12s; }
+    tr.session-row:hover td { background: var(--bg-card-hover); }
+    .owner-pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--accent-glow);
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .role-pill {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .role-pill.admin { background: var(--accent-2-glow); color: var(--accent-2); }
+    .role-pill.user { background: var(--bg-card); color: var(--text-muted); border: 1px solid var(--border); }
+    .empty-row td { color: var(--text-muted); text-align: center; padding: 20px; }
+    /* Transcript modal */
+    .modal-scrim {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      display: none; align-items: center; justify-content: center;
+      z-index: 50; padding: 24px;
+    }
+    .modal-scrim.open { display: flex; }
+    .modal-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-width: 700px; width: 100%;
+      max-height: 80vh;
+      display: flex; flex-direction: column;
+      box-shadow: var(--shadow-md);
+    }
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px; border-bottom: 1px solid var(--border);
+    }
+    .modal-header h3 { margin: 0; font-size: 0.95rem; }
+    .modal-close { background: none; border: none; color: var(--text-muted); font-size: 1.2rem; cursor: pointer; line-height: 1; }
+    .modal-body { padding: 16px 18px; overflow-y: auto; }
+    .transcript-msg { margin-bottom: 14px; }
+    .transcript-role {
+      font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.03em; color: var(--text-muted); margin-bottom: 4px;
+    }
+    .transcript-content {
+      white-space: pre-wrap; font-size: 0.85rem; line-height: 1.5;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 12px;
+    }
+    .transcript-msg.user .transcript-content { background: var(--accent-glow); border-color: transparent; }
+  </style>
+</head>
+<body>
+  <div class="admin-shell">
+    <div class="admin-top">
+      <div>
+        <h1>Admin · Session overview</h1>
+        <p>Every user's chat sessions, read-only.</p>
+      </div>
+      <div class="admin-actions">
+        <a class="admin-link" href="/">&larr; Back to app</a>
+        <button type="button" class="admin-btn" id="logoutBtn">Log out</button>
+        <button type="button" id="themeToggle" class="theme-toggle" title="Toggle light/dark theme" aria-label="Toggle light/dark theme">
+          <span id="themeToggleIcon">&#9789;</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="admin-section">
+      <h2>Users <span class="count" id="userCount">…</span></h2>
+      <form id="addUserForm" class="add-user-form">
+        <input id="newUsername" type="text" placeholder="Username" minlength="3" required />
+        <input id="newPassword" type="password" placeholder="Password (min 8 chars)" minlength="8" required />
+        <select id="newRole">
+          <option value="user" selected>user</option>
+          <option value="admin">admin</option>
+        </select>
+        <button type="submit" class="admin-btn admin-btn-primary">Add user</button>
+      </form>
+      <p id="addUserError" class="add-user-error"></p>
+      <table id="usersTable">
+        <thead><tr><th>Username</th><th>Role</th><th>Created</th><th></th></tr></thead>
+        <tbody><tr class="empty-row"><td colspan="4">Loading…</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="admin-section">
+      <h2>All sessions <span class="count" id="sessionCount">…</span></h2>
+      <table id="sessionsTable">
+        <thead><tr><th>Owner</th><th>Title</th><th>Messages</th><th>Updated</th></tr></thead>
+        <tbody><tr class="empty-row"><td colspan="4">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="modal-scrim" id="modalScrim">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Session</h3>
+        <button type="button" class="modal-close" id="modalClose">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const THEME_KEY = "ragcore-theme";
+      const btn = document.getElementById("themeToggle");
+      const icon = document.getElementById("themeToggleIcon");
+      function applyTheme(theme) {
+        if (theme === "light") {
+          document.documentElement.setAttribute("data-theme", "light");
+          icon.textContent = "☀";
+        } else {
+          document.documentElement.removeAttribute("data-theme");
+          icon.textContent = "☽";
+        }
+      }
+      applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+      btn.addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+        const next = current === "light" ? "dark" : "light";
+        applyTheme(next);
+        localStorage.setItem(THEME_KEY, next);
+      });
+    })();
+
+    function fmtDate(s) {
+      if (!s) return "—";
+      try { return new Date(s).toLocaleString(); } catch { return s; }
+    }
+    function escapeHtml(s) {
+      const d = document.createElement("div");
+      d.textContent = s == null ? "" : String(s);
+      return d.innerHTML;
+    }
+
+    async function requireAuth() {
+      const resp = await fetch("/api/me");
+      if (resp.status === 401) { window.location.href = "/login"; return null; }
+      const data = await resp.json();
+      if (!data.ok || data.user.role !== "admin") { window.location.href = "/"; return null; }
+      return data.user;
+    }
+
+let currentAdminId = null;
+
+async function loadUsers() {
+      const resp = await fetch("/api/admin/users");
+      const data = await resp.json();
+      const tbody = document.querySelector("#usersTable tbody");
+      const users = data.ok ? data.users : [];
+      document.getElementById("userCount").textContent = users.length;
+      if (!users.length) {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="4">No users found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = users.map(u => {
+        const isSelf = u.id === currentAdminId;
+        const toggleRole = u.role === "admin" ? "user" : "admin";
+        return `
+        <tr>
+          <td>${escapeHtml(u.username)}</td>
+          <td><span class="role-pill ${u.role}">${escapeHtml(u.role)}</span></td>
+          <td>${fmtDate(u.created_at)}</td>
+          <td>
+            <div class="row-actions">
+              <button type="button" data-action="role" data-id="${u.id}" data-role="${toggleRole}" ${isSelf ? "disabled title=\"Can't change your own role\"" : ""}>Make ${toggleRole}</button>
+              <button type="button" data-action="delete" data-id="${u.id}" data-username="${escapeHtml(u.username)}" ${isSelf ? "disabled title=\"Can't delete your own account\"" : ""}>Delete</button>
+            </div>
+          </td>
+        </tr>
+      `;
+      }).join("");
+      tbody.querySelectorAll('button[data-action="role"]').forEach(btn => {
+        btn.addEventListener("click", () => changeRole(btn.dataset.id, btn.dataset.role));
+      });
+      tbody.querySelectorAll('button[data-action="delete"]').forEach(btn => {
+        btn.addEventListener("click", () => deleteUser(btn.dataset.id, btn.dataset.username));
+      });
+    }
+
+    async function changeRole(userId, role) {
+      const resp = await fetch(`/api/admin/users/${userId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role }),
+      });
+      const data = await resp.json();
+      if (!data.ok) { alert(data.error || "Could not change role."); return; }
+      loadUsers();
+    }
+
+    async function deleteUser(userId, username) {
+      if (!confirm(`Delete user "${username}"? Their past chat sessions stay (unowned), only the login is removed.`)) return;
+      const resp = await fetch(`/api/admin/users/${userId}`, { method: "DELETE" });
+      const data = await resp.json();
+      if (!data.ok) { alert(data.error || "Could not delete user."); return; }
+      loadUsers();
+      loadSessions();
+    }
+
+    document.getElementById("addUserForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errorEl = document.getElementById("addUserError");
+      errorEl.classList.remove("visible");
+      const username = document.getElementById("newUsername").value;
+      const password = document.getElementById("newPassword").value;
+      const role = document.getElementById("newRole").value;
+      const resp = await fetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password, role }),
+      });
+      const data = await resp.json();
+      if (!data.ok) {
+        errorEl.textContent = data.error || "Could not create user.";
+        errorEl.classList.add("visible");
+        return;
+      }
+      document.getElementById("addUserForm").reset();
+      loadUsers();
+    });
+
+    async function loadSessions() {
+      const resp = await fetch("/api/admin/sessions");
+      const data = await resp.json();
+      const tbody = document.querySelector("#sessionsTable tbody");
+      const sessions = data.ok ? data.sessions : [];
+      document.getElementById("sessionCount").textContent = sessions.length;
+      if (!sessions.length) {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="4">No sessions yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = sessions.map(s => `
+        <tr class="session-row" data-id="${s.id}" data-title="${escapeHtml(s.title)}">
+          <td><span class="owner-pill">${escapeHtml(s.owner || "unowned")}</span></td>
+          <td>${escapeHtml(s.title)}</td>
+          <td>${s.message_count}</td>
+          <td>${fmtDate(s.updated_at)}</td>
+        </tr>
+      `).join("");
+      tbody.querySelectorAll(".session-row").forEach(row => {
+        row.addEventListener("click", () => openTranscript(row.dataset.id, row.dataset.title));
+      });
+    }
+
+    async function openTranscript(sessionId, title) {
+      document.getElementById("modalTitle").textContent = title || `Session ${sessionId}`;
+      const body = document.getElementById("modalBody");
+      body.innerHTML = "Loading…";
+      document.getElementById("modalScrim").classList.add("open");
+      const resp = await fetch(`/api/admin/sessions/${sessionId}`);
+      const data = await resp.json();
+      if (!data.ok || !data.messages.length) {
+        body.innerHTML = "No messages.";
+        return;
+      }
+      body.innerHTML = data.messages.map(m => `
+        <div class="transcript-msg ${escapeHtml(m.role)}">
+          <div class="transcript-role">${escapeHtml(m.role)}</div>
+          <div class="transcript-content">${escapeHtml(m.content)}</div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("modalClose").addEventListener("click", () => {
+      document.getElementById("modalScrim").classList.remove("open");
+    });
+    document.getElementById("modalScrim").addEventListener("click", (e) => {
+      if (e.target.id === "modalScrim") e.target.classList.remove("open");
+    });
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await fetch("/api/logout", { method: "POST" });
+      window.location.href = "/login";
+    });
+
+    (async () => {
+      const user = await requireAuth();
+      if (!user) return;
+      currentAdminId = user.id;
+      loadUsers();
+      loadSessions();
+    })();
+  </script>
+</body>
+</html>
