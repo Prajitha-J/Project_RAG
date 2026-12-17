@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign in · INTOSAI Audit Intelligence</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='none' stroke='%23d97757' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='2' y1='12' x2='22' y2='12' stroke='%23d97757' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z' fill='none' stroke='%23d97757' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Newsreader:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <!-- Reuses the app's own palette/tokens (--bg, --accent, --border, etc.)
+       so a login page never looks like a different product -- only this
+       file's own layout rules below are new. -->
+  <link rel="stylesheet" href="/static/style.css" />
+  <style>
+    html, body { overflow: auto; }
+    /* Slow-drifting warm color blobs behind the login card -- the login/
+       marketing-page equivalent of Claude.ai's own animated warm gradient
+       backgrounds. Fixed + behind everything (z-index:0, .login-shell above
+       it at z-index:1), low opacity + heavy blur so it reads as ambient
+       wash, not a distraction from the actual form. Built from the same
+       --accent/--accent-2/--accent-2nd tokens the rest of the page uses,
+       so it re-tints automatically with the light/dark toggle. */
+    .login-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .login-bg span {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: 0.35;
+      will-change: transform;
+    }
+    :root[data-theme="light"] .login-bg span { opacity: 0.28; }
+    .login-bg span:nth-child(1) {
+      width: 46vw; height: 46vw;
+      top: -14%; left: -10%;
+      background: var(--accent);
+      animation: login-blob-a 26s ease-in-out infinite alternate;
+    }
+    .login-bg span:nth-child(2) {
+      width: 38vw; height: 38vw;
+      bottom: -14%; right: -8%;
+      background: var(--accent-2);
+      animation: login-blob-b 32s ease-in-out infinite alternate;
+    }
+    .login-bg span:nth-child(3) {
+      width: 26vw; height: 26vw;
+      top: 32%; right: 18%;
+      background: var(--accent-2nd);
+      animation: login-blob-c 22s ease-in-out infinite alternate;
+    }
+    @keyframes login-blob-a {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(7vw, 9vh) scale(1.18); }
+    }
+    @keyframes login-blob-b {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(-8vw, -7vh) scale(1.12); }
+    }
+    @keyframes login-blob-c {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(-6vw, 8vh) scale(0.88); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .login-bg span { animation: none; }
+    }
+    .login-shell {
+      min-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      position: relative;
+      z-index: 1;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      padding: 32px 28px 28px;
+      animation: msg-in 0.35s ease-out;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .login-card { animation: none; }
+    }
+    .login-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .login-brand h1 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      margin: 0;
+      line-height: 1.2;
+    }
+    .login-brand p {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .login-field { margin-bottom: 16px; }
+    .login-field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .login-field input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 0.92rem;
+      font-family: inherit;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .login-field input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    .login-submit {
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 4px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .login-submit:hover:not(:disabled) { opacity: 0.92; }
+    .login-submit:active:not(:disabled) { transform: scale(0.98); }
+    .login-submit:disabled { opacity: 0.6; cursor: default; }
+    .login-error {
+      margin: 0 0 16px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--err) 14%, transparent);
+      color: var(--err-text);
+      font-size: 0.82rem;
+      display: none;
+    }
+    .login-error.visible { display: block; }
+    .login-switch {
+      margin: 16px 0 0;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .login-switch a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .login-switch a:hover { text-decoration: underline; }
+    .page-theme-toggle {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 2;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-bg" aria-hidden="true"><span></span><span></span><span></span></div>
+  <button type="button" id="themeToggle" class="theme-toggle page-theme-toggle" title="Toggle light/dark theme" aria-label="Toggle light/dark theme">
+    <span id="themeToggleIcon">&#9789;</span>
+  </button>
+  <div class="login-shell">
+    <div class="login-card">
+      <div class="login-brand">
+        <svg class="logo-mark" viewBox="0 0 24 24" aria-hidden="true">
+          <circle class="logo-mark-line" cx="12" cy="12" r="10" />
+          <line class="logo-mark-line" x1="2" y1="12" x2="22" y2="12" />
+          <path class="logo-mark-line" d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+        </svg>
+        <div>
+          <h1>INTOSAI Audit Intelligence</h1>
+          <p>Sign in to continue</p>
+        </div>
+      </div>
+      <p id="loginError" class="login-error"></p>
+      <form id="loginForm" autocomplete="on">
+        <div class="login-field">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username" required autofocus />
+        </div>
+        <div class="login-field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required />
+        </div>
+        <button type="submit" id="loginSubmit" class="login-submit">Sign in</button>
+      </form>
+      <p class="login-switch">New here? <a href="/signup">Create an account</a></p>
+    </div>
+  </div>
+  <script>
+    // ── Theme toggle (same localStorage key/shape as app.js, so the
+    // preference set here carries straight through to the main app and
+    // back -- one preference, not a separate one per page). ──
+    (function () {
+      const THEME_KEY = "wgita-theme";
+      const btn = document.getElementById("themeToggle");
+      const icon = document.getElementById("themeToggleIcon");
+      function applyTheme(theme) {
+        if (theme === "light") {
+          document.documentElement.setAttribute("data-theme", "light");
+          icon.textContent = "☀";
+        } else {
+          document.documentElement.removeAttribute("data-theme");
+          icon.textContent = "☽";
+        }
+      }
+      applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+      btn.addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+        const next = current === "light" ? "dark" : "light";
+        applyTheme(next);
+        localStorage.setItem(THEME_KEY, next);
+      });
+    })();
+
+    const form = document.getElementById("loginForm");
+    const errorEl = document.getElementById("loginError");
+    const submitBtn = document.getElementById("loginSubmit");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorEl.classList.remove("visible");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Signing in…";
+      try {
+        const resp = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: document.getElementById("username").value,
+            password: document.getElementById("password").value,
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          errorEl.textContent = data.error || "Sign in failed.";
+          errorEl.classList.add("visible");
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Sign in";
+          return;
+        }
+        window.location.href = "/";
+      } catch (err) {
+        errorEl.textContent = "Could not reach the server. Try again.";
+        errorEl.classList.add("visible");
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Sign in";
+      }
+    });
+  </script>
+</body>
+</html>
