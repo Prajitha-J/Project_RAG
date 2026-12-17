@@ -37,6 +37,27 @@ keyword legs, which keeps joins against document metadata cheap and avoids synci
 - **Assets** (images, HTML tables extracted from PDFs) are stored in object storage (MinIO/S3-compatible); only their
   generated text descriptions and embeddings live in Postgres, keyed back to the asset.
 
+## Eval results
+
+End-to-end answer-accuracy eval against a 95-question labeled set, scored automatically against reference
+answers (not an LLM judge) and broken down by question type:
+
+| Category | n | Correct |
+|---|---|---|
+| **Overall** | 95 | **85%** |
+| Count questions (L1–L3) | 30 | 92–100% |
+| Honesty — should abstain | 12 | 100% |
+| Honesty — should ask to clarify | 6 | 83% |
+| Content — simple lookup | 20 | 82% |
+| Content — multi-step / calculation | 7 | 36% |
+| Data-quality questions about the registry itself | 20 | 78% |
+
+The weak spot is consistent across eval runs: multi-step questions that require a calculation across more than
+one source, and meta-questions that ask the system to reason about its own metadata/registry rather than the
+document content. Both are a retrieval+reasoning gap rather than a grounding failure — the pipeline's hard
+grounding gate (every number in an answer must trace to a retrieved source) holds up even when the underlying
+answer is wrong.
+
 ## Where to start
 
 - How the answering pipeline works: `backend/ragcore/README.md`.
