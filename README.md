@@ -44,9 +44,9 @@ keyword legs, which keeps joins against document metadata cheap and avoids synci
 - `backend/ragcore/pipeline/` — the agent pipeline: classify → understand → retrieve → execute → write → check.
 - `backend/ragcore/db/` — the hybrid pgvector + full-text retrieval clients, one per corpus.
 - `backend/ingestion/` — the upload worker: render, convert, chunk, describe, embed.
+- How to build and run it: `deploy/DEPLOY.md`.
 
 ## Note
 
 This is a sanitized portfolio copy of a larger private project, published for review purposes with client/organization
-names and internal infrastructure details removed. It has no deployment configuration and is not intended to be run
-as-is.
+names and internal infrastructure details removed. It is not intended to be run as-is.
