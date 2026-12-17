@@ -52,7 +52,7 @@ reference answers (deterministic string/number matching, not an LLM judge), brok
 | Content — multi-hop reasoning (synthesis + calculation across ≥2 sources) | 7 | 36% (2–3/7) |
 | Data-quality questions about the registry's own metadata | 20 | 78% |
 
-**The multi-hop category (36%) is the known weak point.** These are questions that require pulling numeric
+The multi-hop category is the known weak point. These are questions that require pulling numeric
 values from two or more different retrieved passages and computing something from them (e.g. a percentage
 change between a baseline year and a reporting year drawn from separate parts of a document). Failures here
 were the model using the wrong year/baseline value out of the sources it *did* retrieve, or claiming a figure
