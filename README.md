@@ -9,6 +9,7 @@ understands the question, retrieves and writes a grounded answer, a web app, and
 |---|---|
 | `backend/` | All Python. The application package is `backend/ragcore/` (module map in `backend/ragcore/README.md`); `ingestion/` is the upload worker. |
 | `frontend/` | The React + Vite web app. `npm run build` writes `frontend/dist`, which the server serves. |
+| `deploy/` | Dockerfiles for the web app and the ingestion worker, their requirements files, and `deploy/DEPLOY.md` (build, run, deploy, roll back). |
 
 ## Database design
 
